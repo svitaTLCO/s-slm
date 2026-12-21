@@ -1,0 +1,9 @@
+0.04.892.204 I srv  llama_server: initializing ...
+0.04.892.232 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.05.067.647 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.05.164.189 I srv    load_model: loading model 'models\llama3.2-3b-instruct-q4_0.gguf'
+0.19.799.319 W resolve_fused_ops: layer 0 is assigned to device CPU but Flash Attention is assigned to device OPENVINO1 (usually due to missing support)
+0.19.799.335 W resolve_fused_ops: Flash Attention not supported, set to disabled
+0.19.817.992 I cmn          init: llama threadpool init, n_threads = 4
+LLVM ERROR: out of memory
+Allocation failed

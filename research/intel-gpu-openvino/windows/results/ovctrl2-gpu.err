@@ -1,0 +1,18 @@
+0.01.654.835 I srv  llama_server: initializing ...
+0.01.654.850 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.01.723.986 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.01.733.678 I srv    load_model: loading model 'models\llama3.2-3b-instruct-q4_0.gguf'
+0.08.046.898 W resolve_fused_ops: layer 0 is assigned to device CPU but Flash Attention is assigned to device OPENVINO1 (usually due to missing support)
+0.08.046.909 W resolve_fused_ops: Flash Attention not supported, set to disabled
+0.08.055.525 I cmn          init: llama threadpool init, n_threads = 4
+0.24.947.026 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 2048, kv_unified = 'true'
+0.24.961.760 I srv  server_run_i: model loaded
+0.24.962.060 I srv  server_on_li: listening on http://127.0.0.1:8008
+0.25.974.934 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 0, t_last = -1
+0.25.975.003 I slot launch_slot_: id  0 | task 0 | processing task, is_child = 0
+1.06.940.751 I slot print_timing: id  0 | task 0 | prompt eval time =   26838.19 ms /    44 tokens (  609.96 ms per token,     1.64 tokens per second)
+1.06.940.760 I slot print_timing: id  0 | task 0 |        eval time =   14127.93 ms /    17 tokens (  883.00 ms per token,     1.13 tokens per second)
+1.06.940.762 I slot print_timing: id  0 | task 0 |       total time =   40966.12 ms /    61 tokens
+1.06.940.763 I slot print_timing: id  0 | task 0 |    graphs reused =         16
+1.06.940.764 I slot print_timing: id  0 | task 0 |   graph reallocs =          0    /     0        (same size) / (changed size)
+1.06.940.833 I slot      release: id  0 | task 0 | stop processing: n_tokens = 60, truncated = 0

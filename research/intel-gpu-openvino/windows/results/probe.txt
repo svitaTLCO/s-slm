@@ -1,0 +1,14 @@
+ 
+=== [1] ancora CPU pura ggml (ngl=0) === 
+load_backend: loaded RPC backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-rpc.dll
+OpenVINO: using device CPU
+load_backend: loaded OPENVINO backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-openvino.dll
+load_backend: loaded CPU backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-cpu-icelake.dll
+| model                          |       size |     params | backend    | ngl | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --------------: | -------------------: |
+| qwen35 4B Q4_K - Medium        |   2.46 GiB |     4.21 B | OPENVINO   |   0 |       8 |            pp64 |         22.62 ± 0.75 |
+| qwen35 4B Q4_K - Medium        |   2.46 GiB |     4.21 B | OPENVINO   |   0 |       8 |            tg16 |          0.02 ± 0.00 |
+
+build: 677fdb7db (13373)
+ 
+=== [2] OpenVINO-CPU completo (ngl=32) === 

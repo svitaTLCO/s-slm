@@ -1,0 +1,4 @@
+
+ngl=0 dev=CPU | gen=HANG/NO-RATE | elapsed=744s
+ngl=16 dev=GPU | gen=HANG/NO-RATE | elapsed=463s
+ngl=32 dev=GPU | gen=HANG/NO-RATE | elapsed=41s

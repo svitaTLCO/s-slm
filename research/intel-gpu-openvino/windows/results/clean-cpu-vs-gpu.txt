@@ -1,0 +1,7 @@
+
+----- CPU-puro ngl=0 dev=CPU (elapsed 1.185s) -----
+19.43.205.317 I common_perf_print: prompt eval time =   34654.78 ms /    17 tokens ( 2038.52 ms per token,     0.49 tokens per second)
+19.43.205.319 I common_perf_print:        eval time = 1082014.29 ms /    31 runs   (34903.69 ms per token,     0.03 tokens per second)
+----- GPU-completo ngl=32 dev=GPU (elapsed 30s) -----
+0.28.467.951 I common_perf_print: prompt eval time =    1948.83 ms /    17 tokens (  114.64 ms per token,     8.72 tokens per second)
+0.28.467.953 I common_perf_print:        eval time =       0.00 ms /     1 runs   (    0.00 ms per token,      inf tokens per second)

@@ -1,0 +1,175 @@
+﻿[
+    {
+        "label":  "CPU-nativo",
+        "exe":  "bin-cpu\\llama-server.exe",
+        "ngl":  0,
+        "device":  null,
+        "ok":  true,
+        "runs":  [
+                     {
+                         "rep":  1,
+                         "tokens":  20,
+                         "gen_tps":  6.01,
+                         "gen_ms":  3162,
+                         "pp_tps":  10.71,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  2,
+                         "tokens":  20,
+                         "gen_tps":  6.19,
+                         "gen_ms":  3071,
+                         "pp_tps":  15.85,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  3,
+                         "tokens":  20,
+                         "gen_tps":  5.07,
+                         "gen_ms":  3748,
+                         "pp_tps":  17.30,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     }
+                 ]
+    },
+    {
+        "label":  "Vulkan-CPU",
+        "exe":  "bin\\llama-server.exe",
+        "ngl":  0,
+        "device":  null,
+        "ok":  true,
+        "runs":  [
+                     {
+                         "rep":  1,
+                         "tokens":  20,
+                         "gen_tps":  3.78,
+                         "gen_ms":  5030,
+                         "pp_tps":  7.36,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  2,
+                         "tokens":  20,
+                         "gen_tps":  4.52,
+                         "gen_ms":  4206,
+                         "pp_tps":  6.80,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  3,
+                         "tokens":  20,
+                         "gen_tps":  4.04,
+                         "gen_ms":  4702,
+                         "pp_tps":  8.01,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     }
+                 ]
+    },
+    {
+        "label":  "Vulkan-mix-16",
+        "exe":  "bin\\llama-server.exe",
+        "ngl":  16,
+        "device":  null,
+        "ok":  true,
+        "runs":  [
+                     {
+                         "rep":  1,
+                         "tokens":  20,
+                         "gen_tps":  3.83,
+                         "gen_ms":  4960,
+                         "pp_tps":  4.88,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  2,
+                         "tokens":  20,
+                         "gen_tps":  3.56,
+                         "gen_ms":  5339,
+                         "pp_tps":  6.72,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     },
+                     {
+                         "rep":  3,
+                         "tokens":  20,
+                         "gen_tps":  4.85,
+                         "gen_ms":  3917,
+                         "pp_tps":  7.47,
+                         "text":  "Blue waves gently roll,\nWhite foam kisses sandy shore,\nSalt air fills the lungs."
+                     }
+                 ]
+    },
+    {
+        "label":  "Vulkan-GPU-32",
+        "exe":  "bin\\llama-server.exe",
+        "ngl":  32,
+        "device":  null,
+        "ok":  true,
+        "runs":  [
+                     {
+                         "rep":  1,
+                         "tokens":  22,
+                         "gen_tps":  4.29,
+                         "gen_ms":  4893,
+                         "pp_tps":  10.98,
+                         "text":  "Salt spray kisses skin,\nBlue waves roll in soft rhythm,\nTides pull at the shore."
+                     },
+                     {
+                         "rep":  2,
+                         "tokens":  22,
+                         "gen_tps":  4.61,
+                         "gen_ms":  4556,
+                         "pp_tps":  10.22,
+                         "text":  "Salt spray kisses skin,\nBlue waves roll in soft rhythm,\nTides pull at the shore."
+                     },
+                     {
+                         "rep":  3,
+                         "tokens":  22,
+                         "gen_tps":  4.22,
+                         "gen_ms":  4971,
+                         "pp_tps":  10.95,
+                         "text":  "Salt spray kisses skin,\nBlue waves roll in soft rhythm,\nTides pull at the shore."
+                     }
+                 ]
+    },
+    {
+        "label":  "OpenVINO-GPU-32",
+        "exe":  "bin-openvino\\llama-server.exe",
+        "ngl":  32,
+        "device":  "GPU",
+        "ok":  true,
+        "runs":  [
+                     {
+                         "rep":  1,
+                         "tokens":  9,
+                         "gen_tps":  0.38,
+                         "gen_ms":  21228,
+                         "pp_tps":  1.09,
+                         "text":  "systema [ ifk the the the"
+                     },
+                     {
+                         "rep":  2,
+                         "tokens":  2,
+                         "gen_tps":  0.48,
+                         "gen_ms":  2082,
+                         "pp_tps":  1.48,
+                         "text":  "nie"
+                     },
+                     {
+                         "rep":  3,
+                         "tokens":  9,
+                         "gen_tps":  0.56,
+                         "gen_ms":  14244,
+                         "pp_tps":  1.77,
+                         "text":  "w/,ercp is.E project"
+                     }
+                 ]
+    },
+    {
+        "label":  "OpenVINO-CPU-0",
+        "exe":  "bin-openvino\\llama-server.exe",
+        "ngl":  0,
+        "device":  "CPU",
+        "ok":  false,
+        "error":  "Richiesta annullata: Timeout dell\u0027operazione.."
+    }
+]

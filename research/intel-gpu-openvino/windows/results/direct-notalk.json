@@ -1,0 +1,36 @@
+﻿{
+    "choices":  [
+                    {
+                        "finish_reason":  "stop",
+                        "index":  0,
+                        "message":  {
+                                        "role":  "assistant",
+                                        "content":  "def normalize_ascii_slug(text):\n    import re\n    text = text.lower()\n    text = re.sub(r\u0027[^a-z0-9]\u0027, \u0027-\u0027, text)\n    text = text.strip(\u0027-\u0027)\n    return text"
+                                    }
+                    }
+                ],
+    "created":  1797435568,
+    "model":  "models\\qwen3.5-4b-q4_k_m.gguf",
+    "system_fingerprint":  "b13373-677fdb7db",
+    "object":  "chat.completion",
+    "usage":  {
+                  "completion_tokens":  48,
+                  "prompt_tokens":  75,
+                  "total_tokens":  123,
+                  "prompt_tokens_details":  {
+                                                "cached_tokens":  0
+                                            }
+              },
+    "id":  "chatcmpl-7uhczXs2SDeVUilmCQcILeLu9umXnG7Q",
+    "timings":  {
+                    "cache_n":  0,
+                    "prompt_n":  75,
+                    "prompt_ms":  4160.144,
+                    "prompt_per_token_ms":  55.46858666666667,
+                    "prompt_per_second":  18.02822210000423,
+                    "predicted_n":  48,
+                    "predicted_ms":  10338.435,
+                    "predicted_per_token_ms":  219.96670212765957,
+                    "predicted_per_second":  4.546142622166702
+                }
+}

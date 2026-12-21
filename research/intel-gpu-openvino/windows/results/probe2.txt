@@ -1,0 +1,10 @@
+ 
+=== [1] ngl=0  (tutto CPU, baseline) === 
+load_backend: loaded RPC backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-rpc.dll
+ggml-openvino: settings from the environment: GGML_OPENVINO_DEVICE=GPU
+OpenVINO: using device GPU
+load_backend: loaded OPENVINO backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-openvino.dll
+load_backend: loaded CPU backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-cpu-icelake.dll
+| model                          |       size |     params | backend    | ngl | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | --: | ------: | --------------: | -------------------: |
+| qwen35 4B Q4_K - Medium        |   2.46 GiB |     4.21 B | OPENVINO   |   0 |       8 |            pp32 |         33.77 ± 0.00 |
