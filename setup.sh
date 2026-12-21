@@ -56,26 +56,32 @@ if [ -f "scripts/ollama_fast_proxy.py" ]; then
     fi
 fi
 
-# 4. Check TypeSafe API Key
+# 4. Check judge endpoint (local default) + TypeSafe key (remote only)
 echo "----------------------------------------------------------"
-if [ -n "$TYPESAFE_API_KEY" ]; then
-    echo "✅ TYPESAFE_API_KEY environment variable is set."
-elif [[ "$OSTYPE" == "darwin"* ]]; then
-    if security find-generic-password -s "network-infra-typesafe-jev" -w &> /dev/null; then
-        echo "✅ Found TypeSafe API key in macOS Keychain."
-    else
-        echo "⚠️  TYPESAFE_API_KEY is not set."
-        echo "   Export it using: export TYPESAFE_API_KEY=\"your_key_here\""
-    fi
+echo "Checking judge endpoint..."
+if curl -s http://127.0.0.1:8000/v1/models > /dev/null 2>&1; then
+    echo "✅ Local gate judge running on http://127.0.0.1:8000 (model gates-v1 — no API key required)"
 else
-    echo "⚠️  TYPESAFE_API_KEY is not set."
-    echo "   Export it using: export TYPESAFE_API_KEY=\"your_key_here\""
+    echo "⚠️  Local gate judge not running on http://127.0.0.1:8000."
+    echo "   Start it first (see the README quickstart); the default judge is local and key-free."
+fi
+if [ -n "$TYPESAFE_API_KEY" ]; then
+    echo "✅ TYPESAFE_API_KEY is set (only needed if JEV_TYPESAFE_URL points at the remote TypeSafe endpoint)."
+elif [[ "$OSTYPE" == "darwin"* ]] && security find-generic-password -s "network-infra-typesafe-jev" -w &> /dev/null; then
+    echo "✅ Found TypeSafe API key in macOS Keychain (only needed for a remote TypeSafe judge)."
+else
+    echo "ℹ️  No TypeSafe API key — fine for the local default judge."
+    echo "   Export TYPESAFE_API_KEY only if you point JEV_TYPESAFE_URL at the remote TypeSafe endpoint."
 fi
 
-# 5. Run connection test
+# 5. Run remote TypeSafe connection test (only when a key is available)
 echo "----------------------------------------------------------"
-echo "Testing TypeSafe API Connection..."
-python3 scripts/test_connection.py || true
+if [ -n "$TYPESAFE_API_KEY" ] || { [[ "$OSTYPE" == "darwin"* ]] && security find-generic-password -s "network-infra-typesafe-jev" -w &> /dev/null; }; then
+    echo "Testing remote TypeSafe API Connection..."
+    python3 scripts/test_connection.py || true
+else
+    echo "Skipping remote TypeSafe connection test (no key; the local judge was checked above)."
+fi
 
 echo "=========================================================="
 echo " Setup complete! Ready to evaluate code and run swarms."

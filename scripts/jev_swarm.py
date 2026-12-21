@@ -9,6 +9,11 @@ Enforces the Generic 3-Tier Verification & Self-Healing Pattern:
 - Tier 1: Zero-Knowledge Runtime & Syntax Execution (AST parse, runtime boot sanity, exit code == 0).
 - Tier 2: Calibrated Jev System One Contract Gates (Noul: Reference Integrity & Spec Compliance).
 - Tier 3: Quality Scoring & Architectural Selection (Score [0.0 - 3.0] & Choice).
+
+Judge endpoint: DEFAULT_TYPESAFE_URL (overridable via JEV_TYPESAFE_URL) and the
+per-call timeout JUDGE_TIMEOUT_S (overridable via JEV_JUDGE_TIMEOUT, seconds).
+A local /v1/systemone judge (127.0.0.1/localhost host) needs no API key; the
+remote TypeSafe URL still requires TYPESAFE_API_KEY.
 """
 
 import ast
@@ -20,11 +25,21 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 DEFAULT_OLLAMA_URL = os.environ.get("JEV_OLLAMA_URL", "http://localhost:11435/api/generate")
-DEFAULT_TYPESAFE_URL = "https://api.typesafe.ai/v1/systemone"
+# Judge endpoint, overridable via JEV_TYPESAFE_URL. Default is the winning local
+# open-source classifier: Laya fine-tuned on the gate dataset, served by
+# jb-laya-ft-serve (laya-serve, model gates-v1) on 127.0.0.1:8000. It is local,
+# so no API key is required (see _requires_api_key). See benchmarks/judge_bench/
+# and references/p2_gate_calibration_report.md for the selection evidence.
+DEFAULT_TYPESAFE_URL = os.environ.get("JEV_TYPESAFE_URL", "http://127.0.0.1:8000/v1/systemone")
+# Judge call timeout in seconds, overridable via JEV_JUDGE_TIMEOUT. The winning CPU
+# judge measures p50 10.3s / p95 36s per 4-gate call on a free CPU, so the budget is
+# set to 90s (~2.5x the p95, bounded so a hung judge cannot block for minutes).
+JUDGE_TIMEOUT_S = float(os.environ.get("JEV_JUDGE_TIMEOUT", "90"))
 DEFAULT_AGILE_MODEL = "qwen3.5:2b"
 DEFAULT_DEEP_MODEL = "qwen3.5:4b"
 DEFAULT_MODEL = DEFAULT_AGILE_MODEL
@@ -54,10 +69,20 @@ def resolve_api_key(explicit_key: str = None) -> str:
 
 class JevClient:
     def __init__(self, api_key: str = None, url: str = DEFAULT_TYPESAFE_URL):
-        self.api_key = resolve_api_key(api_key)
-        if not self.api_key:
-            raise ValueError("TypeSafe API Key not found. Set TYPESAFE_API_KEY or macOS Keychain.")
         self.url = url
+        self.timeout = JUDGE_TIMEOUT_S
+        self.api_key = resolve_api_key(api_key)
+        if self._requires_api_key(self.url) and not self.api_key:
+            raise ValueError("TypeSafe API Key not found. Set TYPESAFE_API_KEY or macOS Keychain.")
+
+    @staticmethod
+    def _requires_api_key(url: str) -> bool:
+        # The remote TypeSafe API requires an API key. Local judge endpoints
+        # (127.0.0.1 / localhost, and Docker's host.docker.internal alias for
+        # the same local judge when the consumer runs in a container) are open
+        # and need none.
+        host = (urllib.parse.urlsplit(url).hostname or "").lower()
+        return host not in {"127.0.0.1", "localhost", "host.docker.internal"}
 
     def evaluate(self, state: str, questions: dict, model: str = "jev-latest") -> tuple[dict, float]:
         payload = {
@@ -65,18 +90,20 @@ class JevClient:
             "model": model,
             "questions": questions
         }
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "JevGenericSwarm/2.0"
+        }
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
         t0 = time.perf_counter()
         req = urllib.request.Request(
             self.url,
             data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-                "User-Agent": "JevGenericSwarm/2.0"
-            },
+            headers=headers,
             method="POST"
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         elapsed = time.perf_counter() - t0
         answers = data.get("answers")
@@ -476,7 +503,6 @@ class JevSwarm:
                 "code_quality": {
                     "type": "score",
                     "instructions": "Rate code elegance, modularity, and error-handling from 0 to 3",
-                    "range": [0, 3],
                     "criteria": ["Broken / fragile", "Rough prototype", "Clean modular code", "Production-grade excellence"]
                 }
             }

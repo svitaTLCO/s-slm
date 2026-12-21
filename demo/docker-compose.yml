@@ -13,5 +13,5 @@ services:
       JEV_DEMO_GALENE_ENV_FILE: /run/secrets/galene.env
     volumes:
       - ./runs:/app/demo/runs
-      - ${TYPESAFE_ENV_HOST_FILE}:/run/secrets/typesafe.env:ro
-      - ${GALENE_ENV_HOST_FILE}:/run/secrets/galene.env:ro
+      - ${JEV_DEMO_TYPESAFE_ENV_HOST_FILE:?Set to the host env file holding the judge key}:/run/secrets/typesafe.env:ro
+      - ${JEV_DEMO_GALENE_ENV_HOST_FILE:?Set to the host env file holding the Galene key}:/run/secrets/galene.env:ro

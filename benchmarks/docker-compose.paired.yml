@@ -5,8 +5,7 @@ services:
       dockerfile: benchmarks/Dockerfile
     environment:
       JEV_BENCHMARK_WORKER_URL: ${JEV_BENCHMARK_WORKER_URL:-http://host.docker.internal:11434/api/generate}
-      JEV_BROWSER_SANDBOX_IMAGE: ${JEV_BROWSER_SANDBOX_IMAGE:-jev-skill-browser-sandbox:1.63.0}
-      JEV_PAIRED_TYPESAFE_ENV_FILE: /run/secrets/typesafe.env
+      JEV_BROWSER_SANDBOX_IMAGE: ${JEV_BROWSER_SANDBOX_IMAGE:-s-slm-browser-sandbox:1.63.0}
       JEV_GIT_REVISION: ${JEV_GIT_REVISION:-unknown}
       JEV_SANDBOX_TMPDIR: /workspace/benchmark-runs/.sandbox
       JEV_SANDBOX_HOST_DIR: ${JEV_SANDBOX_HOST_DIR:?Set this to the absolute host path of benchmark-runs/.sandbox}
@@ -16,7 +15,6 @@ services:
     volumes:
       - ../benchmark-runs:/workspace/benchmark-runs
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${TYPESAFE_ENV_HOST_FILE}:/run/secrets/typesafe.env:ro
     # The --timeout below is a wall-clock hang guard per worker request
     # (queue wait plus full uncapped generation); it is never a content budget.
     command: >-
@@ -25,9 +23,11 @@ services:
       --seed ${JEV_BENCHMARK_SEED:-1}
       --seed-count ${JEV_BENCHMARK_SEED_COUNT:-20}
       --timeout ${JEV_BENCHMARK_TIMEOUT:-2400}
+      ${JEV_BENCHMARK_ALLOW_DIRECTIONAL:+--allow-directional}
+      --typesafe-url ${JEV_TYPESAFE_URL:-http://host.docker.internal:8000/v1/systemone}
 
   browser-sandbox:
-    image: ${JEV_BROWSER_SANDBOX_IMAGE:-jev-skill-browser-sandbox:1.63.0}
+    image: ${JEV_BROWSER_SANDBOX_IMAGE:-s-slm-browser-sandbox:1.63.0}
     build:
       context: ..
       dockerfile: benchmarks/Dockerfile.browser

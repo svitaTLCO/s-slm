@@ -20,13 +20,13 @@ We welcome contributions from researchers, agentic AI developers, and open-sourc
 ### 1. Requirements
 - Python 3.9+ (The core CLI and swarm engine require **zero** third-party Python dependencies).
 - [Ollama](https://ollama.com/) running locally.
-- TypeSafe AI API Key ([docs.typesafe.ai](https://docs.typesafe.ai)).
+- A local judge endpoint (default: the open-source **Laya** gate classifier `gates-v1` on `127.0.0.1:8000`, **no API key required**). A TypeSafe AI API Key ([docs.typesafe.ai](https://docs.typesafe.ai)) is only needed if you point `JEV_TYPESAFE_URL` at the remote TypeSafe endpoint.
 
 ### 2. Setting Up Local Models
 ```bash
 # Clone the repository
-git clone https://github.com/svitaTLCO/jev-skill.git
-cd jev-skill
+git clone https://github.com/svitaTLCO/s-slm.git
+cd s-slm
 
 # Run setup script to verify environment
 ./setup.sh

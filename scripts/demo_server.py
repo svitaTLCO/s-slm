@@ -128,7 +128,16 @@ def read_env_file_value(file_variable: str, key: str) -> str | None:
 
 
 TYPESAFE_KEY = os.environ.get("TYPESAFE_API_KEY") or read_env_file_value("JEV_DEMO_TYPESAFE_ENV_FILE", "TYPESAFE_API_KEY")
-TYPESAFE_URL = os.environ.get("JEV_DEMO_TYPESAFE_URL") or read_env_file_value("JEV_DEMO_TYPESAFE_ENV_FILE", "TYPESAFE_BASE_URL") or "https://api.typesafe.ai/v1/systemone"
+# Default judge is the local open-source gate classifier (gates-v1) served by
+# jb-laya-ft-serve. The demo runs in a bridge container, so it reaches the host
+# judge via host.docker.internal; it is key-free. A remote TypeSafe judge is
+# still selectable via JEV_DEMO_TYPESAFE_URL / the env file (then the key is
+# required, as before).
+TYPESAFE_URL = (
+    os.environ.get("JEV_DEMO_TYPESAFE_URL")
+    or read_env_file_value("JEV_DEMO_TYPESAFE_ENV_FILE", "TYPESAFE_BASE_URL")
+    or "http://host.docker.internal:8000/v1/systemone"
+)
 GALENE_API_KEY = os.environ.get("JEV_DEMO_GALENE_API_KEY") or read_env_file_value("JEV_DEMO_GALENE_ENV_FILE", "GALENE_API_KEY")
 
 

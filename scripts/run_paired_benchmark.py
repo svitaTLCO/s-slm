@@ -293,7 +293,7 @@ def validate_browser_html(html: str, oracle: dict, timeout: int = 90) -> tuple[b
         (root / "browser_oracle.py").write_text(browser_oracle.read_text(encoding="utf-8"), encoding="utf-8")
         root.chmod(0o755)
         host_mount, _ = _sandbox_mount_paths(root)
-        sandbox_image = os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "jev-skill-browser-sandbox:1.63.0")
+        sandbox_image = os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "s-slm-browser-sandbox:1.63.0")
         command = ["docker", "run", "--rm", "--init", "--network", "none", "--read-only",
                    "--tmpfs", "/tmp:rw,nosuid,size=512m", "--shm-size", "1g", "--pids-limit", "96",
                    "--memory", "2g", "--cpus", "2", "--cap-drop", "ALL",
@@ -524,7 +524,7 @@ def paired_summary(rows: list[dict], tasks: list[dict], seed_count: int) -> dict
         "candidate_or_assembly_failures": sum(row.get("failure_class") == "candidate_or_assembly" for row in rows),
         "jev_orchestration_failures": sum(row.get("failure_class") == "jev_orchestration" for row in rows),
         "timeouts": sum(row.get("failure_class") == "timeout"
-                        or "timeout" in (row.get("visible_reason", "") + row.get("hidden_reason", "")).lower()
+                        or "sandbox timeout after" in (row.get("visible_reason", "") + row.get("hidden_reason", "")).lower()
                         for row in rows),
         "truncations": sum(row.get("truncated", False) for row in rows),
         "retries": 0,
@@ -567,6 +567,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--allow-directional", action="store_true",
                         help="Allow fewer than 20 paired seeds; such runs are directional evidence, not P0")
     parser.add_argument("--typesafe-url", default=DEFAULT_TYPESAFE_URL)
+    parser.add_argument("--tasks",
+                        help="Comma-separated task IDs to run (subset of the manifest; for directional re-probes only)")
     return parser.parse_args()
 
 
@@ -576,6 +578,21 @@ def validate_p0_seed_floor(seed_count: int, allow_directional: bool) -> None:
         raise SystemExit(
             "P0 requires at least 20 paired seeds per task; pass --allow-directional for smaller directional probes"
         )
+
+
+def select_tasks(tasks: list[dict], task_ids: str | None) -> list[dict]:
+    """Optionally filter the manifest to the requested task IDs (preserving order)."""
+    if not task_ids:
+        return tasks
+    selected = [t for t in task_ids.split(",") if t]
+    known = {task["id"] for task in tasks}
+    unknown = [t for t in selected if t not in known]
+    if unknown:
+        raise SystemExit(f"Unknown task IDs for --tasks: {unknown!r}; known are {sorted(known)!r}")
+    if len(selected) != len(set(selected)):
+        raise SystemExit("--tasks must not repeat a task ID")
+    wanted = set(selected)
+    return [task for task in tasks if task["id"] in wanted]
 
 
 def main() -> int:
@@ -598,6 +615,7 @@ def main() -> int:
     ids = [task["id"] for task in tasks]
     if len(ids) != len(set(ids)) or not {"development", "holdout"}.issubset({task["split"] for task in tasks}):
         raise SystemExit("Manifest task IDs must be unique and include development and holdout splits")
+    tasks = select_tasks(tasks, args.tasks)
 
     output_dir = Path(args.output_dir)
     raw_root = output_dir / "raw"
@@ -628,7 +646,7 @@ def main() -> int:
             "timeout": args.timeout,
             "typesafe_url": args.typesafe_url,
             "python_sandbox_image": os.environ.get("JEV_SANDBOX_IMAGE", "python:3.11-alpine"),
-            "browser_sandbox_image": os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "jev-skill-browser-sandbox:1.63.0"),
+            "browser_sandbox_image": os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "s-slm-browser-sandbox:1.63.0"),
             "output_dir": str(output_dir.resolve()),
         }
         try:
@@ -673,7 +691,7 @@ def main() -> int:
             "timeout": args.timeout,
             "typesafe_url": args.typesafe_url,
             "python_sandbox_image": os.environ.get("JEV_SANDBOX_IMAGE", "python:3.11-alpine"),
-            "browser_sandbox_image": os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "jev-skill-browser-sandbox:1.63.0"),
+            "browser_sandbox_image": os.environ.get("JEV_BROWSER_SANDBOX_IMAGE", "s-slm-browser-sandbox:1.63.0"),
             "output_dir": str(output_dir.resolve()),
             "warmup": warmup,
             "evidence_class": "p0" if args.seed_count >= 20 else "directional",

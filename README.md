@@ -161,7 +161,16 @@ definitions) was frozen on that date. After the first directional smoke run
 clarified — `format_parse_roundtrip` now states that parsing splits at the
 first comma only and preserves fields verbatim — making the corpus **v2**;
 no P0 baseline existed yet, so the full P0 program is baselined on v2 with no
-other task, test, oracle, or criterion changed. Candidates that pass the oracle sandboxes are
+other task, test, oracle, or criterion changed. On 2026-12-16, after a
+directional off-cloud run (`paired-20261216T101225Z`) in which two holdout
+tasks failed identically in both arms from prompt ambiguity — the
+`<key> = <value>` template read as literal angle brackets, and buttons whose
+`aria-label` extended beyond the visible label no longer matched the strict
+accessible-name oracle — the `record_app_package` and
+`accessible_counter_browser` prompts were clarified and the browser oracle
+now prefers the exact accessible name with a visible-text fallback, making
+the corpus **v3**; no P0 baseline has been collected yet, so the P0 program
+is baselined on v3. Candidates that pass the oracle sandboxes are
 Runtime-valid-tier evidence only: before any promotion claim, surviving
 candidates also pass the demo's canonical three-question Jev gate, and those two
 tiers of labels are never mixed.
@@ -170,7 +179,7 @@ tiers of labels are never mixed.
 JEV_BENCHMARK_MODEL="qwen3.5:4b" JEV_BENCHMARK_SEED=1 JEV_BENCHMARK_SEED_COUNT=20 \
 JEV_GIT_REVISION="$(git rev-parse HEAD)" \
 JEV_SANDBOX_HOST_DIR="$PWD/benchmark-runs/.sandbox" \
-JEV_BROWSER_SANDBOX_IMAGE="jev-skill-browser-sandbox:1.63.0" \
+JEV_BROWSER_SANDBOX_IMAGE="s-slm-browser-sandbox:1.63.0" \
   docker compose -f benchmarks/docker-compose.paired.yml --profile benchmark-build build browser-sandbox paired-benchmark
 ```
 
@@ -218,6 +227,9 @@ baseline.
 The demo starts two measured sessions and renders their generated artifacts side-by-side. Both lanes use the same Windows-native Ollama worker (`qwen3.5:4b`) through `host.docker.internal:11434`: the direct lane keeps worker thinking enabled, while the Jev lane selects a compact blueprint, disables worker thinking, and applies Noul/Score gates. The compose service mounts only the TypeSafe dotenv source read-only; it never stores credentials in this repository or substitutes a prebuilt game when generation or a Jev gate fails.
 
 ```bash
+# Host dotenv files mounted read-only into the demo container
+export JEV_DEMO_TYPESAFE_ENV_HOST_FILE=/path/to/typesafe.env
+export JEV_DEMO_GALENE_ENV_HOST_FILE=/path/to/galene.env
 docker compose -f demo/docker-compose.yml up --build
 ```
 
@@ -230,17 +242,18 @@ Open `http://localhost:8088`, then select **Start two live sessions**.
 ### 1. Prerequisites
 - **Python 3.9+** (The core CLI and Swarm engine have **zero external package dependencies**).
 - **[Ollama](https://ollama.com/)** installed and running.
-- **[TypeSafe AI API Key](https://console.typesafe.ai/keys)** (or store in macOS Keychain).
+- A local judge endpoint. The default is the open-source **Laya** classifier fine-tuned on the gate dataset (`gates-v1`), served on `127.0.0.1:8000` — **no API key required**. (The remote TypeSafe endpoint is still supported for benchmarks via `JEV_TYPESAFE_URL`.)
 
 ### 2. 1-Command Setup
 ```bash
-git clone https://github.com/svitaTLCO/jev-skill.git
-cd jev-skill
+git clone https://github.com/svitaTLCO/s-slm.git
+cd s-slm
 
-# Export your TypeSafe API key
-export TYPESAFE_API_KEY="your_typesafe_key_here"
+# (Optional) point the judge at a remote TypeSafe endpoint instead of the local default
+# export JEV_TYPESAFE_URL="https://api.typesafe.ai/v1/systemone"
+# export TYPESAFE_API_KEY="your_typesafe_key_here"
 
-# Run setup (pulls/optimizes models, checks Fast Proxy, tests API connection)
+# Run setup (pulls/optimizes models, checks Fast Proxy, tests the judge connection)
 ./setup.sh
 ```
 

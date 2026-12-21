@@ -89,7 +89,7 @@ python3 scripts/jev_eval.py --code "<failing_code_or_patch>" --prompt "Fix Synta
 python3 scripts/jev_eval.py --code "<candidate_code>" --prompt "Evaluate candidate implementation" --mode arena
 ```
 
-*(Requires `TYPESAFE_API_KEY` set in the environment, Keychain, or passed via `--api-key`).*
+*(The default judge is the local open-source Laya classifier `gates-v1` on `127.0.0.1:8000` — no key required. Only a remote endpoint, e.g. TypeSafe via `JEV_TYPESAFE_URL`, requires `TYPESAFE_API_KEY` in the environment, Keychain, or via `--api-key`.)*
 
 ---
 

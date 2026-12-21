@@ -7,6 +7,26 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
+def locate_button(page, name: str):
+    """Locate a button by its accessible name, falling back to its visible text.
+
+    Candidates may label a button with an aria-label that appends words to the
+    visible label (e.g. aria-label="Increase count" over visible text "Increase");
+    the accessible name then no longer equals the expected word. The exact
+    accessible-name match is preferred; when it is absent, the visible-text match
+    is the permissive fallback so a correctly labeled button is still exercised.
+    """
+    by_name = page.get_by_role("button", name=name, exact=True)
+    if by_name.count() > 0:
+        by_name.first.wait_for(state="visible")
+        return by_name.first
+    by_text = page.locator("button", has_text=name)
+    if by_text.count() > 0:
+        by_text.first.wait_for(state="visible")
+        return by_text.first
+    raise AssertionError(f"no visible button named {name!r} (accessible or visible text)")
+
+
 def main() -> int:
     work = Path("/work")
     oracle = json.loads((work / "oracle.json").read_text(encoding="utf-8"))
@@ -30,8 +50,7 @@ def main() -> int:
             raise AssertionError(f"title mismatch: expected {oracle['title']!r}, got {page.title()!r}")
         page.get_by_text(oracle["initial_text"], exact=True).first.wait_for(state="visible")
         for step in oracle["steps"]:
-            button = page.get_by_role("button", name=step["button"], exact=True)
-            button.wait_for(state="visible")
+            button = locate_button(page, step["button"])
             for _ in range(step.get("clicks", 1)):
                 if step.get("activation") == "keyboard":
                     button.focus()

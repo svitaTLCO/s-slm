@@ -40,6 +40,7 @@ class PairedBenchmarkTests(unittest.TestCase):
             think=False,
             timeout=30,
             typesafe_url="http://typesafe.test/v1",
+            tasks=None,
         )
 
     def test_extract_code_prefers_the_largest_python_fence(self):
@@ -68,6 +69,15 @@ class PairedBenchmarkTests(unittest.TestCase):
     def test_p0_defaults_to_twenty_paired_seeds(self):
         with patch.object(sys, "argv", ["run_paired_benchmark.py", "--model", "qwen3.5:4b"]):
             self.assertEqual(benchmark.parse_args().seed_count, 20)
+
+    def test_select_tasks_filters_subset_and_preserves_order(self):
+        tasks = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+        self.assertIs(benchmark.select_tasks(tasks, None), tasks)
+        self.assertEqual([t["id"] for t in benchmark.select_tasks(tasks, "c,a")], ["a", "c"])
+        with self.assertRaises(SystemExit):
+            benchmark.select_tasks(tasks, "a,z")
+        with self.assertRaises(SystemExit):
+            benchmark.select_tasks(tasks, "a,a")
 
     def test_guided_prompt_adds_only_the_jev_selected_shape(self):
         prompt = "Implement the requested function."
