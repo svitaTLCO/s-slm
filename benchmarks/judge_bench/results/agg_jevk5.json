@@ -1,0 +1,101 @@
+{
+  "tag": "jevk5",
+  "endpoint": "http://host.docker.internal:8091/v1/systemone",
+  "model_name": "jev-latest",
+  "dataset": "/w/benchmarks/judge_bench/gate_dataset.jsonl",
+  "n_rows": 54,
+  "errors": 0,
+  "noul_threshold": 0.7,
+  "score_threshold": 1.0,
+  "extra_body": null,
+  "aggregates": {
+    "per_gate": {
+      "reference_integrity": {
+        "n": 48,
+        "tp": 41,
+        "fp": 0,
+        "fn": 7,
+        "tn": 0,
+        "accept_rate": 0.8541666666666666,
+        "accuracy": 0.8541666666666666,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.14583333333333334,
+        "precision": 1.0,
+        "recall": 0.8541666666666666,
+        "f1": 0.9213483146067416,
+        "brier": 0.0667816299729623,
+        "ece": 0.2467945276038822
+      },
+      "spec_compliance": {
+        "n": 54,
+        "tp": 23,
+        "fp": 7,
+        "fn": 8,
+        "tn": 16,
+        "accept_rate": 0.5555555555555556,
+        "accuracy": 0.7222222222222222,
+        "false_accept_rate": 0.30434782608695654,
+        "false_reject_rate": 0.25806451612903225,
+        "precision": 0.7666666666666667,
+        "recall": 0.7419354838709677,
+        "f1": 0.7540983606557377,
+        "brier": 0.18102541606203001,
+        "ece": 0.11713956705267003
+      },
+      "no_scope_creep": {
+        "n": 54,
+        "tp": 42,
+        "fp": 0,
+        "fn": 7,
+        "tn": 5,
+        "accept_rate": 0.7777777777777778,
+        "accuracy": 0.8703703703703703,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.14285714285714285,
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923,
+        "brier": 0.09102642870463698,
+        "ece": 0.20870202169819183
+      },
+      "code_quality": {
+        "n": 54,
+        "tp": 0,
+        "fp": 0,
+        "fn": 31,
+        "tn": 23,
+        "accept_rate": 0.0,
+        "accuracy": 0.42592592592592593,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.35300022068678244,
+        "ece": 0.35938626349791003
+      }
+    },
+    "overall": {
+      "n": 54,
+      "tp": 23,
+      "fp": 7,
+      "fn": 8,
+      "tn": 16,
+      "accept_rate": 0.5555555555555556,
+      "accuracy": 0.7222222222222222,
+      "false_accept_rate": 0.30434782608695654,
+      "false_reject_rate": 0.25806451612903225,
+      "precision": 0.7666666666666667,
+      "recall": 0.7419354838709677,
+      "f1": 0.7540983606557377
+    },
+    "latency": {
+      "n": 54,
+      "mean_ms": 178327.49151222227,
+      "p50_ms": 145303.47737149987,
+      "p95_ms": 374479.04345794953,
+      "total_s": 9629.68
+    }
+  },
+  "reaggregated": true
+}

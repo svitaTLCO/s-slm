@@ -1,0 +1,21 @@
+# Laya (English encoder checkpoint) over HTTP, CPU only.
+# Mirrors the upstream repo's compose.http.yaml / Dockerfile approach:
+#   POST /v1/systemone, GET /health  (laya-serve)
+#
+# Build:  docker build -f benchmarks/judge_bench/docker/Dockerfile.laya -t jb-laya:cpu benchmarks/judge_bench/docker
+# Run:    docker run --rm -p 127.0.0.1:8000:8000 jb-laya:cpu
+#
+# The English encoder (convaiinnovations/laya) is downloaded to the cache
+# volume on first use; mount a volume at /root/.cache/huggingface to persist it.
+FROM python:3.11-slim
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    HF_HUB_ENABLE_HF_TRANSFER=0
+
+# CPU-only torch (matches upstream TORCH_INDEX=cpu / TORCH_VERSION=2.14.0)
+RUN pip install "torch==2.14.0" --index-url https://download.pytorch.org/whl/cpu
+RUN pip install "laya[serve]"
+
+EXPOSE 8000
+CMD ["laya-serve", "--host", "0.0.0.0", "--port", "8000"]

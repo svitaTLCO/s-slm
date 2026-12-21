@@ -1,0 +1,32 @@
+{
+  "jevk5": {
+    "peak_mb": 7289,
+    "source": "VmHWM (host llama-server pid 29359, 8090)",
+    "note": "final, exact peak; batch complete 54/54 errors=0",
+    "captured_at": "2026-12-15T21:25:19Z"
+  },
+  "laya-zero": {
+    "peak_mb": 3175,
+    "source": "cgroup memory.peak (jb-laya-serve)",
+    "note": "laya serve container during zero-shot 54-row batch (final snapshot)",
+    "captured_at": "2026-12-15T20:03:45Z"
+  },
+  "laya-ft": {
+    "peak_mb": 2555,
+    "source": "cgroup memory.peak (jb-laya-ft-serve, FT serve container)",
+    "note": "final, exact peak; FT serve + full 54-row batch complete (54/54 errors=0)",
+    "captured_at": "2026-12-15T23:04:50Z"
+  },
+  "rizzo": {
+    "peak_mb": 3433,
+    "source": "cgroup memory.peak jb-rizzo (server warm + full 54-row batch)",
+    "note": "",
+    "captured_at": "2026-12-15T22:25:07Z"
+  },
+  "jevos": {
+    "peak_mb": null,
+    "source": "none",
+    "note": "host jevOS v5 binary stopped after its batch; exact peak not captured (superseded by quality, not in the final shortlist)",
+    "captured_at": "2026-12-15T20:03:57Z"
+  }
+}

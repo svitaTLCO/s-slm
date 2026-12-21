@@ -1,0 +1,100 @@
+{
+  "tag": "laya-ft",
+  "endpoint": "http://host.docker.internal:8000/v1/systemone",
+  "model_name": "gates-v1",
+  "dataset": "/work/benchmarks/judge_bench/gate_dataset.jsonl",
+  "n_rows": 54,
+  "errors": 0,
+  "noul_threshold": 0.7,
+  "score_threshold": 1.0,
+  "extra_body": null,
+  "aggregates": {
+    "per_gate": {
+      "reference_integrity": {
+        "n": 48,
+        "tp": 48,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "accept_rate": 1.0,
+        "accuracy": 1.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 1.6666666666662994e-09,
+        "ece": 8.333333333276904e-06
+      },
+      "spec_compliance": {
+        "n": 54,
+        "tp": 30,
+        "fp": 0,
+        "fn": 1,
+        "tn": 23,
+        "accept_rate": 0.5555555555555556,
+        "accuracy": 0.9814814814814815,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.03225806451612903,
+        "precision": 1.0,
+        "recall": 0.967741935483871,
+        "f1": 0.9836065573770492,
+        "brier": 0.018518518518518517,
+        "ece": 0.018518518518518517
+      },
+      "no_scope_creep": {
+        "n": 54,
+        "tp": 49,
+        "fp": 0,
+        "fn": 0,
+        "tn": 5,
+        "accept_rate": 0.9074074074074074,
+        "accuracy": 1.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 1.1111111111108662e-09,
+        "ece": 1.1111111111076991e-05
+      },
+      "code_quality": {
+        "n": 54,
+        "tp": 7,
+        "fp": 0,
+        "fn": 24,
+        "tn": 23,
+        "accept_rate": 0.12962962962962962,
+        "accuracy": 0.5555555555555556,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.7741935483870968,
+        "precision": 1.0,
+        "recall": 0.22580645161290322,
+        "f1": 0.3684210526315789,
+        "brier": 0.018489367222222223,
+        "ece": 0.018161111111111124
+      }
+    },
+    "overall": {
+      "n": 54,
+      "tp": 30,
+      "fp": 0,
+      "fn": 1,
+      "tn": 23,
+      "accept_rate": 0.5555555555555556,
+      "accuracy": 0.9814814814814815,
+      "false_accept_rate": 0.0,
+      "false_reject_rate": 0.03225806451612903,
+      "precision": 1.0,
+      "recall": 0.967741935483871,
+      "f1": 0.9836065573770492
+    },
+    "latency": {
+      "n": 54,
+      "mean_ms": 13838.286869795747,
+      "p50_ms": 10300.331566499153,
+      "p95_ms": 35986.40733669943,
+      "total_s": 747.27
+    }
+  }
+}

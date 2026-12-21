@@ -1,0 +1,97 @@
+{
+  "tag": "mock",
+  "endpoint": "http://jb-mock:8765/v1/systemone",
+  "model_name": "jev-latest",
+  "dataset": "/work/benchmarks/judge_bench/gate_dataset.jsonl",
+  "n_rows": 20,
+  "errors": 0,
+  "noul_threshold": 0.7,
+  "score_threshold": 1.0,
+  "aggregates": {
+    "per_gate": {
+      "reference_integrity": {
+        "n": 20,
+        "tp": 0,
+        "fp": 0,
+        "fn": 20,
+        "tn": 0,
+        "accept_rate": 0.0,
+        "accuracy": 0.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.26759929,
+        "ece": 0.5173
+      },
+      "spec_compliance": {
+        "n": 20,
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "tn": 3,
+        "accept_rate": 0.0,
+        "accuracy": 0.15,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "brier": 0.6805896899999999,
+        "ece": 0.7436999999999999
+      },
+      "no_scope_creep": {
+        "n": 20,
+        "tp": 20,
+        "fp": 0,
+        "fn": 0,
+        "tn": 0,
+        "accept_rate": 1.0,
+        "accuracy": 1.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "brier": 0.011299689999999989,
+        "ece": 0.10629999999999984
+      },
+      "code_quality": {
+        "n": 20,
+        "tp": 0,
+        "fp": 0,
+        "fn": 17,
+        "tn": 3,
+        "accept_rate": 0.0,
+        "accuracy": 0.15,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0
+      }
+    },
+    "overall": {
+      "n": 20,
+      "tp": 0,
+      "fp": 0,
+      "fn": 17,
+      "tn": 3,
+      "accept_rate": 0.0,
+      "accuracy": 0.15,
+      "false_accept_rate": 0.0,
+      "false_reject_rate": 1.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "latency": {
+      "n": 20,
+      "mean_ms": 2.887348500007647,
+      "p50_ms": 1.4533070000197768,
+      "p95_ms": 3.2087178500887803,
+      "total_s": 0.06
+    }
+  }
+}

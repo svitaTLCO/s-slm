@@ -43,3 +43,6 @@ scratch/
 evaluation-results.json
 benchmark-runs/
 demo/runs/
+
+# Local judge benchmark: downloaded model weights and runtimes (several GB)
+benchmarks/judge_bench/models/
