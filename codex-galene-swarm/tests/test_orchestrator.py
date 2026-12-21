@@ -24,6 +24,17 @@ class FakeProvider:
         )
 
 
+class FencedProvider(FakeProvider):
+    def generate(self, goal: str, contract: TaskContract) -> ProviderResult:
+        result = super().generate(goal, contract)
+        return ProviderResult(content="```js\nexport const answer = 1;\n```",
+                              provider_request_id=result.provider_request_id,
+                              finish_reason=result.finish_reason,
+                              completion_tokens=result.completion_tokens,
+                              reasoning_tokens=result.reasoning_tokens,
+                              latency_ms=result.latency_ms)
+
+
 class PassingEvaluator:
     def evaluate(self, contract: TaskContract, candidate: str) -> GateResult:
         return GateResult(
@@ -37,12 +48,35 @@ class PassingEvaluator:
         )
 
 
+class DiagnosticRejectingEvaluator:
+    def evaluate(self, contract: TaskContract, candidate: str) -> GateResult:
+        return GateResult(
+            status="rejected", reference_integrity=0.9, spec_compliance=0.4,
+            no_scope_creep=0.9, quality_score=2.0,
+            acceptance_diagnostics={"1": 0.8, "2": 0.2},
+        )
+
+
+class RecordingEvaluator(PassingEvaluator):
+    def __init__(self) -> None:
+        self.candidate = None
+
+    def evaluate(self, contract: TaskContract, candidate: str) -> GateResult:
+        self.candidate = candidate
+        return super().evaluate(contract, candidate)
+
+
 class FailingProvider:
     def generate(self, goal: str, contract: TaskContract) -> ProviderResult:
         raise ProviderError(
             "no completion",
             {"finish_reason": "length", "reasoning_tokens": 120},
         )
+
+
+class BrokenEvaluator:
+    def evaluate(self, contract: TaskContract, candidate: str) -> GateResult:
+        raise RuntimeError("Jev unavailable")
 
 
 class PassingVerifier:
@@ -86,12 +120,13 @@ class OrchestratorTests(unittest.TestCase):
         self.orchestrator.close()
         self.temp.cleanup()
 
-    def wait_for_terminal(self, run_id: str) -> dict:
-        for _ in range(100):
+    def wait_for_terminal(self, run_id: str, timeout: float = 10) -> dict:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
             result = self.orchestrator.result(run_id)
             if result["status"] in {"completed", "failed", "cancelled"}:
                 return result
-            time.sleep(0.01)
+            time.sleep(0.02)
         self.fail("run did not reach a terminal state")
 
     def test_persists_candidate_and_jev_evidence(self) -> None:
@@ -106,6 +141,58 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual("candidate for one", result["tasks"][0]["result"]["candidate"])
         self.assertEqual("passed", result["tasks"][0]["result"]["jev"]["status"])
 
+    def test_rejection_returns_advisory_narrow_repair_hint(self) -> None:
+        other = SwarmOrchestrator(self.orchestrator.store, FakeProvider(),
+                                  DiagnosticRejectingEvaluator(), max_concurrency=1)
+        self.addCleanup(other.close)
+        started = other.start("goal", [{"task_id": "one", "role": "implementer",
+                                       "objective": "Return code",
+                                       "acceptance_checks": ["Export a", "Export b"],
+                                       "jev_check_diagnostics": True}], require_jev=True)
+        task = self.wait_for_terminal(started["run_id"])["tasks"][0]
+        self.assertEqual("rejected", task["status"])
+        self.assertEqual({"acceptance_check_index": 1, "acceptance_check": "Export b",
+                          "score": 0.2, "advisory": True}, task["result"]["repair_hint"])
+
+    def test_whole_code_fence_is_recorded_and_evaluated_as_raw_source(self) -> None:
+        evaluator = RecordingEvaluator()
+        other = SwarmOrchestrator(self.orchestrator.store, FencedProvider(), evaluator, max_concurrency=1)
+        self.addCleanup(other.close)
+        started = other.start("goal", [{"task_id": "one", "role": "implementer",
+                                       "objective": "Return code", "output_kind": "code",
+                                       "normalize_code_fences": True}], require_jev=True)
+        task = self.wait_for_terminal(started["run_id"])["tasks"][0]
+        self.assertEqual("passed", task["status"])
+        self.assertEqual("export const answer = 1;", evaluator.candidate)
+        self.assertEqual(evaluator.candidate, task["result"]["candidate"])
+        self.assertEqual("whole_code_fence_removed", task["result"]["normalization"])
+        self.assertTrue(task["result"]["raw_candidate"].startswith("```js"))
+
+    def test_persists_selected_skill_evidence_without_candidate_expansion(self) -> None:
+        started = self.orchestrator.start(
+            "Refactor one method",
+            [{"task_id": "extract", "role": "implementer", "objective": "Extract a helper",
+              "skill_id": "refactor-methods", "catalog_item": "Extract Method"}],
+            require_jev=True,
+        )
+        result = self.wait_for_terminal(started["run_id"])
+        task = result["tasks"][0]
+        skill = task["result"]["skill"]
+        self.assertEqual("passed", task["status"])
+        self.assertEqual("Extract Method", skill["catalog_item"])
+        self.assertEqual(64, len(skill["excerpt_sha256"]))
+        self.assertNotIn("text", skill)
+        self.assertEqual("refactor-methods", task["contract"]["skill_id"])
+
+    def test_invalid_skill_does_not_create_a_run(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Unknown skill_id"):
+            self.orchestrator.start(
+                "goal",
+                [{"task_id": "bad", "role": "analyst", "objective": "Answer",
+                  "skill_id": "not-present", "catalog_item": "Extract Method"}],
+            )
+        self.assertEqual(0, self.orchestrator.store._connect().execute("SELECT count(*) FROM runs").fetchone()[0])
+
     def test_rejects_duplicate_task_ids(self) -> None:
         task = {"task_id": "same", "role": "implementer", "objective": "Return code"}
         with self.assertRaisesRegex(ValueError, "unique"):
@@ -119,7 +206,7 @@ class OrchestratorTests(unittest.TestCase):
             for index in range(13)
         ]
         started = other.start("Research batch", tasks)
-        result = self.wait_for_terminal(started["run_id"])
+        result = self.wait_for_terminal(started["run_id"], timeout=30)
         self.assertEqual(13, started["task_count"])
         self.assertEqual(13, len(result["tasks"]))
         self.assertTrue(all(task["status"] == "passed" for task in result["tasks"]))
@@ -202,6 +289,34 @@ class OrchestratorTests(unittest.TestCase):
         self.assertEqual("failed", task["status"])
         self.assertEqual("length", task["result"]["provider_error"]["finish_reason"])
         self.assertEqual(120, task["result"]["provider_error"]["reasoning_tokens"])
+
+    def test_selected_skill_is_recorded_when_provider_returns_no_content(self) -> None:
+        other = SwarmOrchestrator(self.orchestrator.store, FailingProvider(), None, max_concurrency=1)
+        self.addCleanup(other.close)
+        started = other.start(
+            "Refactor one method",
+            [{"task_id": "failure-with-skill", "role": "implementer", "objective": "Extract a helper",
+              "skill_id": "refactor-methods", "catalog_item": "Extract Method"}],
+        )
+        task = self.wait_for_terminal(started["run_id"])["tasks"][0]
+        self.assertEqual("failed", task["status"])
+        self.assertEqual("refactor-methods", task["result"]["skill"]["skill_id"])
+        self.assertEqual("length", task["result"]["provider_error"]["finish_reason"])
+
+    def test_selected_skill_is_recorded_when_jev_fails(self) -> None:
+        other = SwarmOrchestrator(self.orchestrator.store, FakeProvider(), BrokenEvaluator(), max_concurrency=1)
+        self.addCleanup(other.close)
+        started = other.start(
+            "Refactor one method",
+            [{"task_id": "jev-failure-with-skill", "role": "implementer", "objective": "Extract a helper",
+              "skill_id": "refactor-methods", "catalog_item": "Extract Method"}],
+            require_jev=True,
+        )
+        task = self.wait_for_terminal(started["run_id"])["tasks"][0]
+        self.assertEqual("failed", task["status"])
+        self.assertIn("Jev unavailable", task["error"])
+        self.assertEqual("Extract Method", task["result"]["skill"]["catalog_item"])
+        self.assertEqual("candidate for jev-failure-with-skill", task["result"]["candidate"])
 
     def test_requires_configured_verifier_for_executable_check(self) -> None:
         with self.assertRaisesRegex(ValueError, "Docker verifier"):

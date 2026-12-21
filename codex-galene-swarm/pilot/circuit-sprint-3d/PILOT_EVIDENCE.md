@@ -41,6 +41,78 @@ autonomous swarm success or a gate-approved promotion.** The experiment
 demonstrates model output and orchestration, while identifying task sizing,
 contract fidelity, and gate calibration as release blockers for this workload.
 
+## Jev block-size probe (2026-09-24)
+
+To test whether a smaller input changes the gate result without generating a
+different candidate, `scripts/compare_jev_blocks.py` re-read the original
+`track-math` candidate from the pilot ledger. It removed the enclosing Markdown
+fence for every new request, evaluated the complete source against the original
+contract, then evaluated each of its two exported functions against the subset
+of that contract specific to the function. The source was split without changing
+its code. The pilot ledger was mounted read-only; no candidate text was logged.
+This was three external Jev requests, one per variant.
+
+| Variant | Characters | Reference | Specification | Scope | Quality / 3 | Gate |
+|---|---:|---:|---:|---:|---:|---|
+| Complete source, fence removed | 1,826 | 0.95 | 0.35 | 0.65 | 1.82 | Rejected |
+| `makeTrackSamples` block | 552 | 0.93 | 0.64 | 0.86 | 2.24 | Rejected |
+| `nearestTrackPoint` block | 1,272 | 0.92 | 0.32 | 0.47 | 1.38 | Rejected |
+
+Both block gates must pass for the task to pass; the aggregate remained
+rejected. The original, fenced pilot evaluation scored 0.33 for specification
+and 0.67 for scope. Removing the fence did not materially change its rejection.
+The samples block improved two scores, but the nearest-point block got worse.
+This single candidate and one call per variant do not establish a general
+effect of block size. The block contracts also narrow the evaluation question,
+so the scores are not a direct code-quality comparison. No production Jev policy
+or orchestrator behavior was changed.
+
+Reproduce with the existing `codex-galene-swarm:research` image and the pilot
+ledger volume; `.env` must contain a valid TypeSafe API key. This makes three
+external, potentially billable Jev requests:
+
+```bash
+rtk docker run --rm --env-file .env \
+  --mount type=volume,source=circuit-sprint-swarm-ledger,target=/ledger,readonly \
+  --mount type=bind,source="$PWD/scripts/compare_jev_blocks.py",target=/app/scripts/compare_jev_blocks.py,readonly \
+  --entrypoint python codex-galene-swarm:research \
+  /app/scripts/compare_jev_blocks.py --live
+```
+
+## Learn X in Y Minutes reference probe (2026-09-24)
+
+`scripts/probe_learnx_reference.py` fetched the English JavaScript guide from
+[the source repository](https://github.com/adambard/learnxinyminutes-docs/blob/master/javascript.md)
+and used four short, exact excerpts about arrays, objects, loops, and functions
+(753 characters) in one worker prompt. It generated a second candidate from the
+same `track-math` contract without excerpts. Both candidates were evaluated
+against the **original contract** with the normal Jev request and again with
+the full guide appended as untrusted reference data. The fetched guide had
+21,010 characters and SHA-256
+`35060656a3c929e41d4d0359db59604d4b4e53dbccfc0b57c17c72db2f83ffc9`.
+The guide is [CC BY-SA 3.0](https://github.com/adambard/learnxinyminutes-docs/blob/master/LICENSE.txt);
+it was not copied into this repository.
+
+| Worker prompt | Jev reference | Reference | Specification | Scope | Quality / 3 | Gate |
+|---|---|---:|---:|---:|---:|---|
+| Original | Contract only | 0.93 | 0.29 | 0.61 | 1.79 | Rejected |
+| Original | Full guide | 0.72 | 0.30 | 0.62 | 1.81 | Rejected |
+| Short excerpts | Contract only | 0.94 | 0.48 | 0.72 | 1.96 | Rejected |
+| Short excerpts | Full guide | 0.73 | 0.30 | 0.58 | 1.79 | Rejected |
+
+The full-guide Jev requests used 7,339 and 7,171 input tokens, respectively.
+Each worker prompt was sampled once, so candidate differences may reflect
+sampling variation. No arm passed the Jev policy.
+
+`scripts/check_track_math_probe.mjs` then ran each candidate in its own
+read-only, networkless Node container. The original-prompt candidate was raw
+source but raised a `ReferenceError`. The excerpt-prompt candidate required
+removing a Markdown fence; afterward it passed the sample-count and finite
+query checks, but failed a segment-midpoint nearest-point check. Neither
+candidate satisfied the full task contract. The raw candidates remain only in
+the ignored local `data/` directory; neither text nor credentials were logged.
+The experiment did not change the worker, Jev gate, or task policy.
+
 ## Executable evidence
 
 | Check | Result | Boundary |

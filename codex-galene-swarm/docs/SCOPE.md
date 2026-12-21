@@ -1,7 +1,7 @@
 # Product Scope
 
 **Status:** Canonical for the current product boundary  
-**Last reviewed:** 2026-09-23
+**Last reviewed:** 2026-09-28
 
 ## Purpose
 
@@ -10,17 +10,20 @@ tasks to Qwen workers served by Galene, while Codex remains the only agent that
 owns repository context, decides whether a candidate is useful, edits the
 caller's worktree, and declares the overall work complete.
 
-The product is an MCP service for controlled delegation. It is not an autonomous
-multi-agent development environment.
+The product is an MCP service for controlled delegation. The newer `team_*`
+workflow gives Codex a persistent board of 24 specialist Galene identities.
+Codex owns decomposition, dispatch decisions, review, exact candidate
+application, tests, and final acceptance. Galene agents author product-code
+candidates and repairs in this workflow.
 
 ## Actors and responsibilities
 
 | Actor | Owns | Must not do |
 |---|---|---|
 | Operator | Credentials, server profile, verifier image, Docker-socket authorization | Treat optional model evaluation as executable proof |
-| Codex | Task decomposition, minimum context, candidate review/application, repository validation, final answer | Delegate final accountability or expose unrelated repository data |
+| Codex | Task decomposition, board management, minimum context, exact candidate application, repository validation, final answer | Author product-code repairs in the team workflow, delegate final accountability, or expose unrelated repository data |
 | Swarm service | Contract validation, dispatch, bounded concurrency, persistence, optional gates, result retrieval | Modify the caller's worktree |
-| Galene/Qwen worker | Produce candidate text for one contract | Use tools, access the worktree, broaden scope, or coordinate other workers |
+| Galene/Qwen specialist | Produce a complete candidate for one contract, revise after mediated Jev feedback | Use tools, access the worktree, broaden scope, or directly coordinate other workers |
 | Jev | Evaluate a candidate against its trusted contract when required | Execute code or replace repository tests |
 | Docker verifier | Apply one bounded diff to an isolated copy and run an operator-supplied command | Modify the source repository or use the network |
 
@@ -37,6 +40,18 @@ The current service supports:
    verifier profile was explicitly enabled.
 6. Codex polls status, retrieves evidence and candidates, and may request
    cancellation.
+7. Codex may select one item from the pinned Codecraft refactoring/design-pattern
+   collection for a task. The worker receives that bounded text as advisory
+   reference data; Codex owns selection, code review, and execution.
+8. In the additive `team_*` workflow, Codex creates a dependency graph of tasks
+   assigned to one of 24 fixed specialist identities in six teams. The service
+   dispatches dependency-ready tasks in bounded waves. Each specialist has its
+   own persisted history; accepted predecessor candidates are passed as bounded
+   handoffs. Codex records acceptance or repair feedback and can add tasks.
+9. Each specialist can receive Jev feedback on its draft for up to three review
+   rounds and submit a revised complete candidate. When required, a separate
+   final Jev gate applies the same four-score policy. Jev failure leaves the
+   task unaccepted; Codex must explicitly retry it.
 
 Good swarm work is parallelizable and has a narrow objective, explicit
 interfaces, enough context to work without repository access, an allowed-file
@@ -52,7 +67,10 @@ routine implementation detail.
 - Codex remains the orchestrator and final authority.
 - Workers receive prompt text only. They get no shell, filesystem, MCP, network,
   credential, or worktree capability from this service.
-- A worker handles one bounded contract and cannot create child workers.
+- A worker handles one bounded contract at a time and cannot create child workers.
+- The 24 identities are separate prompt identities and board histories on the
+  configured Galene endpoint, not 24 distinct model deployments or processes.
+- Team tasks unlock only after Codex accepts every predecessor candidate.
 - Worker output is an untrusted candidate, never an automatically accepted edit.
 - The default server cannot execute generated code and cannot access the caller's
   repository or Docker daemon.
@@ -65,10 +83,12 @@ routine implementation detail.
 - Run and task evidence is persisted without persisting provider credentials.
 - Candidate review, application to the real worktree, integration testing, and
   user-facing completion remain outside the service.
+- Optional skill references are selected explicitly by Codex from a pinned
+  allowlist. They cannot grant workers tools or override the task contract.
 
 ## Task contract
 
-The table below defines the intended JSON shape. The implementation enforces
+The table below defines the legacy `swarm_*` JSON shape. The implementation enforces
 required fields, prompt string/list size limits, task ID safety, output kind,
 token and verification-command bounds, and unknown-field rejection.
 
@@ -84,10 +104,16 @@ token and verification-command bounds, and unknown-field rejection.
 | `output_kind` | no | `unified_diff` (default), `code`, or `analysis` |
 | `max_tokens` | no | Optional positive completion ceiling; omitted by default so Galene controls the limit |
 | `verification_command` | no | Argument vector, maximum 32 parts and 4,096 characters total |
+| `skill_id` | no | Pinned Codecraft leaf skill ID; requires `catalog_item` |
+| `catalog_item` | no | Exact heading for one item in the selected skill; requires `skill_id` |
+| `prompt_profile` | no | `legacy` (default) or opt-in `focused_v1`; changes worker wording, not task scope or Jev thresholds |
+| `jev_check_diagnostics` | no | Opt-in per-acceptance-check Jev scores for at most eight checks; advisory and does not change the four-score pass policy |
+| `normalize_code_fences` | no | Opt-in removal of one whole-response Markdown fence for `code` tasks; raw response retained |
 
 A verification command requires `output_kind="unified_diff"` and at least one
 `allowed_files` entry. Contracts reject unknown fields instead of silently
-ignoring them.
+ignoring them. Router skills are available to Codex for selection, but cannot
+be sent as worker guidance. Unknown items fail before run creation.
 
 ## Evidence and success semantics
 
@@ -100,6 +126,10 @@ ignoring them.
 - A run is `completed` when at least one terminal task is not `failed` or
   `cancelled`. Consequently, callers must inspect every task; `completed` does
   not mean every task passed.
+- A team task becomes `candidate_ready` after its final gate passes. It becomes
+  `accepted` only after Codex submits feedback with the exact candidate hash.
+  Rejected, failed, or unaccepted tasks do not unlock successors. Team boards
+  persist attempts, Jev reviews, final gate evidence, and feedback.
 
 ## Explicit non-goals
 
@@ -107,8 +137,7 @@ The current scope does not include:
 
 - automatic candidate application or merge;
 - autonomous repository exploration by workers;
-- recursive delegation or worker-to-worker communication;
-- dependency scheduling between tasks;
+- recursive delegation or direct worker-to-worker communication;
 - a dashboard or human workflow UI;
 - a Responses API compatibility proxy;
 - distributed execution across service replicas;

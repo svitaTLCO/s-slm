@@ -7,8 +7,9 @@ from typing import Any
 
 from .jev import CandidateEvaluator, UngatedEvaluator
 from .models import GateResult, TaskContract
-from .providers import ProviderError, WorkerProvider
+from .providers import ProviderError, WorkerProvider, normalize_candidate
 from .store import RunStore
+from .skills import resolve_skill
 from .verifier import CandidateVerifier, VerificationError
 
 
@@ -42,7 +43,7 @@ class SwarmOrchestrator:
         if len({item.task_id for item in contracts}) != len(contracts):
             raise ValueError("task_id values must be unique within a run")
         if require_jev and self.jev_evaluator is None:
-            raise ValueError("Jev gating was required but TYPESAFE_API_KEY is not configured")
+            raise ValueError("Jev gating was required but no judge is configured (local judge reachable or TYPESAFE_API_KEY for a remote judge)")
         if any(item.verification_command for item in contracts) and self.verifier is None:
             raise ValueError("Executable verification was requested but the Docker verifier is not configured")
 
@@ -70,18 +71,38 @@ class SwarmOrchestrator:
         if not self.store.update_task(run_id, contract.task_id, "running"):
             return
         evidence: dict[str, Any] | None = None
+        skill_evidence = None
         try:
+            if contract.skill_id is not None:
+                skill_evidence = resolve_skill(contract.skill_id, contract.catalog_item).evidence()
             provider_result = self.provider.generate(goal, contract)
             if self.store.is_cancel_requested(run_id):
                 return
+            candidate, normalization = normalize_candidate(contract, provider_result.content)
+            evidence = {"candidate": candidate, "provider": provider_result.to_dict()}
+            if normalization:
+                evidence["raw_candidate"] = provider_result.content
+                evidence["normalization"] = normalization
+            if skill_evidence is not None:
+                evidence["skill"] = skill_evidence
             evaluator = self.jev_evaluator if require_jev else UngatedEvaluator()
-            gate: GateResult = evaluator.evaluate(contract, provider_result.content)
-            evidence = {"candidate": provider_result.content, "provider": provider_result.to_dict(), "jev": gate.to_dict()}
+            gate: GateResult = evaluator.evaluate(contract, candidate)
+            evidence["jev"] = gate.to_dict()
+            if gate.status == "rejected" and gate.acceptance_diagnostics:
+                index, score = min(gate.acceptance_diagnostics.items(), key=lambda item: item[1])
+                check_index = int(index) - 1
+                if 0 <= check_index < len(contract.acceptance_checks):
+                    evidence["repair_hint"] = {
+                        "acceptance_check_index": check_index,
+                        "acceptance_check": contract.acceptance_checks[check_index],
+                        "score": score,
+                        "advisory": True,
+                    }
             status = "passed" if gate.status in {"passed", "ungated"} else "rejected"
             if self.store.is_cancel_requested(run_id):
                 return
             if status == "passed" and contract.verification_command:
-                verification = self.verifier.verify(contract, provider_result.content)
+                verification = self.verifier.verify(contract, candidate)
                 evidence["verification"] = verification.to_dict()
                 status = "passed" if verification.status == "passed" else "rejected"
             self.store.update_task(
@@ -95,7 +116,7 @@ class SwarmOrchestrator:
                 run_id,
                 contract.task_id,
                 "failed",
-                result={"provider_error": exc.metadata},
+                result={"provider_error": exc.metadata, **({"skill": skill_evidence} if skill_evidence else {})},
                 error=f"ProviderError: {str(exc)[:400]}",
             )
         except VerificationError as exc:
@@ -107,7 +128,11 @@ class SwarmOrchestrator:
                 error=f"VerificationError: {str(exc)[:400]}",
             )
         except Exception as exc:
-            self.store.update_task(run_id, contract.task_id, "failed", error=f"{type(exc).__name__}: {str(exc)[:400]}")
+            self.store.update_task(
+                run_id, contract.task_id, "failed",
+                result=evidence or ({"skill": skill_evidence} if skill_evidence else None),
+                error=f"{type(exc).__name__}: {str(exc)[:400]}",
+            )
         finally:
             self.store.finish_if_terminal(run_id)
 

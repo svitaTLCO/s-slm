@@ -21,6 +21,11 @@ class TaskContract:
     output_kind: Literal["unified_diff", "code", "analysis"] = "unified_diff"
     max_tokens: int | None = None
     verification_command: list[str] = field(default_factory=list)
+    skill_id: str | None = None
+    catalog_item: str | None = None
+    prompt_profile: Literal["legacy", "focused_v1"] = "legacy"
+    jev_check_diagnostics: bool = False
+    normalize_code_fences: bool = False
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "TaskContract":
@@ -30,6 +35,10 @@ class TaskContract:
             "task_id", "role", "objective", "interfaces", "allowed_files",
             "acceptance_checks", "context", "output_kind", "max_tokens",
             "verification_command",
+            "skill_id", "catalog_item",
+            "prompt_profile",
+            "jev_check_diagnostics",
+            "normalize_code_fences",
         }
         unknown = set(value) - allowed
         if unknown:
@@ -57,6 +66,18 @@ class TaskContract:
         contract = cls(**value)
         if not isinstance(contract.output_kind, str) or contract.output_kind not in {"unified_diff", "code", "analysis"}:
             raise ValueError(f"Unsupported output_kind: {contract.output_kind}")
+        if not isinstance(contract.prompt_profile, str) or contract.prompt_profile not in {"legacy", "focused_v1"}:
+            raise ValueError(f"Unsupported prompt_profile: {contract.prompt_profile}")
+        if contract.prompt_profile == "focused_v1" and contract.output_kind == "unified_diff" and not contract.allowed_files:
+            raise ValueError("focused_v1 unified_diff requires allowed_files")
+        if not isinstance(contract.jev_check_diagnostics, bool):
+            raise ValueError("jev_check_diagnostics must be a boolean")
+        if not isinstance(contract.normalize_code_fences, bool):
+            raise ValueError("normalize_code_fences must be a boolean")
+        if contract.normalize_code_fences and contract.output_kind != "code":
+            raise ValueError("normalize_code_fences requires output_kind='code'")
+        if contract.jev_check_diagnostics and len(contract.acceptance_checks) > 8:
+            raise ValueError("jev_check_diagnostics supports at most eight acceptance checks")
         if contract.max_tokens is not None and (type(contract.max_tokens) is not int or contract.max_tokens < 1):
             raise ValueError("max_tokens must be a positive integer or null")
         if not isinstance(contract.verification_command, list) or any(
@@ -69,10 +90,31 @@ class TaskContract:
             raise ValueError("verification_command requires output_kind='unified_diff'")
         if contract.verification_command and not contract.allowed_files:
             raise ValueError("verification_command requires allowed_files")
+        if (contract.skill_id is None) != (contract.catalog_item is None):
+            raise ValueError("skill_id and catalog_item must be supplied together")
+        if contract.skill_id is not None:
+            if (not isinstance(contract.skill_id, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", contract.skill_id)):
+                raise ValueError("skill_id must be a bounded safe identifier")
+            if (not isinstance(contract.catalog_item, str) or not contract.catalog_item.strip()
+                    or len(contract.catalog_item) > 100 or "\n" in contract.catalog_item or "\r" in contract.catalog_item):
+                raise ValueError("catalog_item must be a bounded one-line title")
+            from .skills import resolve_skill
+
+            resolve_skill(contract.skill_id, contract.catalog_item)
         return contract
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.skill_id is None:
+            data.pop("skill_id")
+            data.pop("catalog_item")
+        if self.prompt_profile == "legacy":
+            data.pop("prompt_profile")
+        if not self.jev_check_diagnostics:
+            data.pop("jev_check_diagnostics")
+        if not self.normalize_code_fences:
+            data.pop("normalize_code_fences")
+        return data
 
 
 @dataclass(frozen=True)
@@ -99,6 +141,7 @@ class GateResult:
     quality_score: float | None = None
     latency_ms: float | None = None
     reason: str | None = None
+    acceptance_diagnostics: dict[str, float] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

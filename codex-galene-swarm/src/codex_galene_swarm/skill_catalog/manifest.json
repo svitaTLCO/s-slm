@@ -1,0 +1,19 @@
+{
+  "source": "https://github.com/svitaTLCO/codecraft-skills",
+  "commit": "8702bdc26b2311ade21e6025f9edb62fd372c4e5",
+  "license": "MIT",
+  "license_sha256": "34d5570d2073c98f0501f8ca91fdfc1727fb49aca123ae1d7565c1c0280f69af",
+  "files": {
+    "patterns-behavioral": "aff0a199112212d6e298f962cb2f3f7f74847aeea4af7f539669dc0f0ec2e600",
+    "patterns-creational": "027fdcc9c835d77f20140ae56b560fc5210bcc661e128d59e81034846b16be4e",
+    "patterns-detect": "09a8b973f09195262d2c021c6711adcd4ca81d69377c60b9a9b3c14d5e7b0cfd",
+    "patterns-structural": "3b8b7d4127da4f0c1d4aedcc639b4b1a24c4e6a67d8c3d1f324a1b8ae88c33d8",
+    "refactor-calls": "440f65480a5e1c7285ce41fa623df003849bdd84055f5614cdd5cab7145b8c89",
+    "refactor-conditionals": "a9606ce38bdf7554638e3579c8b996e11d971557aac60dd98782200a955bc3b3",
+    "refactor-data": "e8982bd8a6b0db4f05a195672cafc32c2d40651370501e705eace8d887895c25",
+    "refactor-detect": "e7f99dda82d9aa4cd1367ecb3ffa11ed2d7626d4a748646ebe3401b5f4629b9f",
+    "refactor-generalization": "fae2c9583bed15294ac543856ac154bf6062eced6526dd5987760a0a8dd0f0c8",
+    "refactor-methods": "c4b4930606f72767dbecd73be9b3bcfde01922cf226afda4c5079e0c1c41b163",
+    "refactor-objects": "b82be93f6f448f381c77fee8e80ce840a45da00377f2923879ce9958ed5e21b2"
+  }
+}
