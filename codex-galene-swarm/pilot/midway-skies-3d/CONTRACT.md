@@ -1,0 +1,9 @@
+# Midway Skies 3D implementation contract
+
+One self-contained browser stage inspired by the 1943 arcade air-combat loop. Use only original procedural Three.js geometry, UI, and sound; do not copy Capcom sprites, audio, names of specific ships, or source code. The manual reference is https://manuals.plus/m/bbd88ffd696665540b98e0927864daab582def20540685f90688f76f15a7cbb1 .
+
+The player pilots a 3D fighter over a scrolling ocean. WASD/arrows move, Space shoots, X triggers a limited screen-clearing special, C loops for brief invulnerability, P pauses. Enemy fighters and ships fire back. Collectible pickups restore health or improve firepower. The stage ends with a carrier boss, then victory or game over; R restarts. Show score, health, specials, elapsed time, and boss health. The browser must render 3D meshes and respond to controls.
+
+Swarm task A owns only `src/game.js`: deterministic game rules with `createGame(seed=1943)` and `stepGame(state,input,dt)`; input is `{dx,dz,fire,special,loop}`. `stepGame` mutates and returns `state`. Positions use x in [-11,11], z in [-14,14], player starts at (0,12), enemy path generally flows toward +z, player shots toward -z. State includes `mode`, `time`, `score`, `player`, `enemies`, `bullets`, `pickups`, `specials`, `bossSpawned`, and `events`. A carrier enemy appears at time >=30 seconds. Destroying it sets victory. See frozen `tests/game.test.js` for observable behavior.
+
+Swarm task B owns only `src/models.js`: original low-poly aircraft, carrier, bullets and pickups as Three.js groups/meshes. Exports `makeFighter({enemy=false,heavy=false}={})`, `makeCarrier()`, `makeBullet({enemy=false}={})`, and `makePickup()`. Nose points toward -Z, ships align lengthwise on Z. Build geometry from Three primitives without external textures or network calls. Codex owns rendering, controls, HUD, integration, Docker tests, and final review.

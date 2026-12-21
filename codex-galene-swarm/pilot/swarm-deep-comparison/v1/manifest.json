@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "purpose": "Compare task granularity, worker prompt, and selected Codecraft guidance on bounded Galene/Jev tasks",
+  "repetitions": 3,
+  "seed": 280926,
+  "runOrder": [
+    ["broad_legacy", "split_focused", "refactor_skill", "split_legacy", "broad_focused", "refactor_plain"],
+    ["refactor_plain", "broad_focused", "split_legacy", "refactor_skill", "split_focused", "broad_legacy"],
+    ["split_legacy", "refactor_skill", "broad_legacy", "refactor_plain", "broad_focused", "split_focused"]
+  ],
+  "provider": {"temperature": 0.2, "reasoningEffort": "low", "enableThinking": false},
+  "jev": {"policy": "v1", "required": true, "evaluationContract": "base task contract, without prompt profile or skill selection"},
+  "rules": {
+    "candidate": "one provider completion per task; no model retries",
+    "format": "raw code must have no Markdown fence; an exact whole-response fence may be stripped for a separate functional result",
+    "primary": "integrated executable checker pass, including raw format, across repetitions",
+    "secondary": ["functional pass after exact fence stripping", "all task Jev gates passed", "provider and Jev latency", "completion tokens", "no-content or truncated responses"],
+    "runtime": "sequential external requests; no load test; all generated code executed only in a networkless Docker Node container",
+    "inference": "This small fixture cannot prove full-game quality or global model superiority"
+  },
+  "goal": "Build a small original browser-racer mathematics module with exact ES module interfaces.",
+  "track": {
+    "broad": {
+      "task_id": "track_math", "role": "implementer",
+      "objective": "Write all of src/track-math.js: generate a smooth original closed circuit centerline and provide a nearest-point query.",
+      "interfaces": [
+        "Export makeTrackSamples(count = 240), returning exactly count ordered finite {x,z} points around a closed loop on the XZ plane.",
+        "Export nearestTrackPoint(samples, x, z), returning {x,z,tangentX,tangentZ,distance,progress,index}; tangent is unit forward, distance is nonnegative, progress is in [0,1), index is an integer segment index.",
+        "No imports, DOM, network, Three.js, or external assets. Inputs are finite and samples has at least 3 points."
+      ],
+      "allowed_files": ["src/track-math.js"],
+      "acceptance_checks": [
+        "Exactly count finite distinct points on a smooth closed non-self-intersecting loop.",
+        "Nearest query considers full segments including the closing segment, and returns finite values at samples, segment midpoints, and map center.",
+        "Export exactly the two requested functions as raw valid JavaScript ES module code."
+      ],
+      "context": "A simple deformed oval is enough. Cars use tangent and progress for steering and lap scoring. Prefer correctness and legibility over decorative code.",
+      "output_kind": "code", "max_tokens": 2800
+    },
+    "split": [
+      {
+        "task_id": "samples", "role": "implementer",
+        "objective": "Implement only makeTrackSamples(count = 240) for src/track-math.js.",
+        "interfaces": ["Export makeTrackSamples(count = 240), returning exactly count ordered finite {x,z} points on a closed, non-self-intersecting deformed oval. No imports."],
+        "allowed_files": ["src/track-math.js"],
+        "acceptance_checks": [
+          "For count 240, return exactly 240 finite distinct points; no repeated final point.",
+          "The path is smooth, closed, and has no self intersection.",
+          "Export only makeTrackSamples; valid raw JavaScript ES module source."
+        ],
+        "context": "XZ is the horizontal plane. The next task consumes this ordered point array. Simple sinusoidal deformation of an oval is enough.",
+        "output_kind": "code", "max_tokens": 1600
+      },
+      {
+        "task_id": "nearest", "role": "implementer",
+        "objective": "Implement only nearestTrackPoint(samples, x, z) for src/track-math.js.",
+        "interfaces": ["Export nearestTrackPoint(samples, x, z), returning {x,z,tangentX,tangentZ,distance,progress,index}. samples is an ordered cyclic array of at least 3 finite {x,z} points. No imports."],
+        "allowed_files": ["src/track-math.js"],
+        "acceptance_checks": [
+          "Project onto every segment including the closing segment, not only vertices.",
+          "Return finite nearest position, nonnegative distance, unit forward tangent, progress in [0,1), and integer segment index.",
+          "Export only nearestTrackPoint; valid raw JavaScript ES module source."
+        ],
+        "context": "XZ is the horizontal plane. For each segment, clamp projection to [0,1]. Progress may be (segment index + projection)/samples.length.",
+        "output_kind": "code", "max_tokens": 1600
+      }
+    ]
+  },
+  "refactor": {
+    "goal": "Preserve behavior while extracting a cohesive helper from a JavaScript price calculation.",
+    "task": {
+      "task_id": "extract_order_line", "role": "implementer",
+      "objective": "Refactor priceOrder by extracting its per-line price calculation into a named helper while preserving every result. Return the complete ES module source.",
+      "interfaces": ["Keep export function priceOrder(lines, shipping = 0, taxRate = 0.2) returning {subtotal, shipping, tax, total}. The extracted helper must not be exported."],
+      "allowed_files": ["src/price-order.js"],
+      "acceptance_checks": [
+        "Preserve quantity truncation and nonnegative clamp, per-line discount and cent rounding, free shipping at subtotal >= 100, and tax on subtotal plus charged shipping.",
+        "Export only priceOrder, keep a named non-exported helper for per-line calculation, and use no imports or external state.",
+        "Return raw valid JavaScript ES module source with no Markdown fence or explanation."
+      ],
+      "context": "Current source:\nexport function priceOrder(lines, shipping = 0, taxRate = 0.2) {\n  const round = value => Math.round(value * 100) / 100;\n  const amounts = lines.map(line => {\n    const quantity = Math.max(0, Math.trunc(line.quantity));\n    const unit = Number(line.price);\n    let amount = round(unit * quantity);\n    if (line.discount) amount = round(amount * (1 - line.discount));\n    return amount;\n  });\n  const subtotal = round(amounts.reduce((sum, amount) => sum + amount, 0));\n  const chargedShipping = subtotal >= 100 ? 0 : round(shipping);\n  const tax = round((subtotal + chargedShipping) * taxRate);\n  return { subtotal, shipping: chargedShipping, tax, total: round(subtotal + chargedShipping + tax) };\n}",
+      "output_kind": "code", "max_tokens": 1800
+    },
+    "skill": {"skill_id": "refactor-methods", "catalog_item": "Extract Method"}
+  }
+}

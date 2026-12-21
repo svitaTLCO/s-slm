@@ -1,0 +1,4 @@
+artifacts/
+round*/
+*.json
+run_swarm.py

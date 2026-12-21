@@ -1,0 +1,50 @@
+{
+  "goal": "Repair the two rejected Midway Skies modules using the reviewed defects and original frozen interfaces",
+  "require_jev": true,
+  "tasks": [
+    {
+      "task_id": "midway_game_rules_repair",
+      "role": "gameplay engineer",
+      "objective": "Return a complete replacement src/game.js ES module. The prior candidate failed frozen tests and real gameplay review. Preserve createGame(seed=1943) and stepGame(state,input,dt), mutable state, seeded deterministic spawning, and public entity shapes. Correct these faults: special must consume one charge only on a key press edge, clear all enemy bullets and damage/clear ordinary enemies but never instantly delete the carrier; loop must grant brief invulnerability only on a press edge with a cooldown; pickups must actually spawn or drop and enable health recovery and weapon upgrade; carrier must remain within the play area, have maxHp, shoot, and be defeatable, setting mode='victory'; events reset per step; bullet collisions cannot skip following bullets after splice; finite dt validation and bounded timestep. A player bullet of damage 1 hitting a carrier whose hp has been set to 1 must trigger victory. Keep boss spawn at time >=30 and player bounds x ±11/z ±14. Return raw complete source only.",
+      "interfaces": [
+        "export function createGame(seed=1943): state with mode playing, time, score, player hp 100 and invulnerable, enemies, bullets, pickups, specials, bossSpawned, events",
+        "export function stepGame(state,input,dt): mutates and returns state; input {dx,dz,fire,special,loop}",
+        "Enemy {id,type,x,z,hp,radius}; bullet {owner,x,z,vz,damage}; carrier type is exactly carrier"
+      ],
+      "allowed_files": ["src/game.js"],
+      "acceptance_checks": [
+        "Frozen 5-test suite passes: movement and firing cooldown, injected projectile kills enemy, special clears enemy bullets, loop protects, carrier spawns and defeat wins, deterministic seed.",
+        "Carrier is playable: remains in scene until defeated, fires attacks, has maxHp; pickups can appear and affect health or weapon strength.",
+        "Only one raw browser-compatible ES module; no Math.random, network, external dependencies, or commentary."
+      ],
+      "context": "Frozen tests are in pilot/midway-skies-3d/tests/game.test.js and summarized in contract. In particular: after createGame(7), inject {owner:'enemy',x:0,z:0,vz:0,damage:4}, then step with special:true and assert no enemy bullets. Next step with loop:true and assert player.invulnerable>0. At time=30, boss spawns; setting boss.hp=1 then injecting player bullet exactly at its position and stepping must set mode victory. Prior candidate source follows below.",
+      "output_kind": "code",
+      "prompt_profile": "focused_v1",
+      "jev_check_diagnostics": true,
+      "normalize_code_fences": true,
+      "max_tokens": 6500
+    },
+    {
+      "task_id": "midway_3d_models_repair",
+      "role": "Three.js visual engineer",
+      "objective": "Return a complete replacement src/models.js ES module. The prior candidate forgot to export all four factories. Import THREE and export makeFighter({enemy=false,heavy=false}={}), makeCarrier(), makeBullet({enemy=false}={}), makePickup(). Each returns a visible THREE.Object3D with original procedural low-poly geometry. Keep fighter nose toward -Z and carrier length on Z. Improve visual distinction, silhouettes and maritime details enough to read from a tilted overhead camera. Use no external art, textures, fetches, or extra dependencies. Return only raw complete source.",
+      "interfaces": [
+        "import * as THREE from 'three'; export function makeFighter({enemy=false,heavy=false}={})",
+        "export function makeCarrier(); export function makeBullet({enemy=false}={}); export function makePickup()",
+        "All exports return visible THREE.Object3D positioned around local origin"
+      ],
+      "allowed_files": ["src/models.js"],
+      "acceptance_checks": [
+        "All four named functions are exported and callable by src/main.js; no external assets or network.",
+        "Ally, enemy, heavy enemy, carrier, bullet, and pickup have distinct legible 3D silhouettes/material colors.",
+        "One raw complete browser-compatible ES module only, no commentary or other files."
+      ],
+      "context": "Scene camera is at (0,35,30) looking toward ocean, fighter y=2.5, carrier near water. Prior candidate source follows below. Fix its missing export declarations and improve distinctive silhouette with small bounded geometry, preserving the API.",
+      "output_kind": "code",
+      "prompt_profile": "focused_v1",
+      "jev_check_diagnostics": true,
+      "normalize_code_fences": true,
+      "max_tokens": 5000
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "manifest_sha256": "21ef44041ba10b41a75315316d2baa32c4a2a34e335ffacfb409414ed3454e0c",
+  "checker_sha256": "949a5c7555347673dccec80fae3ef382477aa505c1b235d89c587b844fc81ea9",
+  "runner_sha256": "2350cd12ba53eb4a4c95989fe7b8f62dacfe66b3a9a7c428a73db8f2571659fd",
+  "provider_model": "Galene/LLM",
+  "started_at_utc": "2026-09-28T09:48:18.222407+00:00",
+  "ended_at_utc": "2026-09-28T09:53:04.887534+00:00"
+}

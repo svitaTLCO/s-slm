@@ -1,0 +1,56 @@
+{
+  "goal": "Build an original 3D browser arcade air-combat stage inspired by 1943: The Battle of Midway; Codex integrates and tests two bounded worker modules.",
+  "require_jev": true,
+  "tasks": [
+    {
+      "task_id": "midway_3d_models",
+      "role": "Three.js visual engineer",
+      "objective": "Return one complete raw ES module src/models.js importing * as THREE from 'three'. Export makeFighter({enemy=false,heavy=false}={}), makeCarrier(), makeBullet({enemy=false}={}), makePickup(). Each returns a THREE.Group or Mesh usable directly in a 3D browser scene. Build distinctive low-poly fighter geometry with fuselage, wings, tail, propeller/canopy; enemy/ally colors differ. Carrier should have hull, deck, island, tower, simple details. Nose of fighters points toward -Z; ship length along Z. Bullets and pickups visible at game camera distance. Use only primitive geometry and materials; no textures, assets, or network calls. Complete source only, no Markdown.",
+      "interfaces": [
+        "import * as THREE from 'three'",
+        "export function makeFighter({enemy=false,heavy=false}={}) returns Object3D centered near origin and oriented nose -Z",
+        "export function makeCarrier() returns Object3D lengthwise along Z; export function makeBullet({enemy=false}={}) and makePickup() return Object3D"
+      ],
+      "allowed_files": [
+        "src/models.js"
+      ],
+      "acceptance_checks": [
+        "All four exported factories return visible Three.js objects with finite geometry transforms.",
+        "Visuals are original procedural geometry with clear ally/enemy/boss distinction; no external assets or runtime fetches.",
+        "Return one complete raw ES module only; no Markdown, commentary, or edits outside src/models.js."
+      ],
+      "context": "The game uses a tilted overhead camera at about (0,30,33) looking at the ocean origin. Play area spans x ±11, z ±14. Player plane is y=2.5, enemy planes y=2.5, carrier y around 0. Airplanes should be visually readable at ~25-40 camera units, with projected wingspan about 2-3 units. The renderer, HUD, ocean, and gameplay are owned by Codex.",
+      "output_kind": "code",
+      "max_tokens": 4000,
+      "verification_command": [],
+      "prompt_profile": "focused_v1",
+      "jev_check_diagnostics": true,
+      "normalize_code_fences": true
+    },
+    {
+      "task_id": "midway_game_rules",
+      "role": "gameplay engineer",
+      "objective": "Return one complete raw ES module for src/game.js implementing the exact deterministic browser arcade rules in the trusted context. createGame(seed=1943) returns a mutable state with mode 'playing', time, score, player {x:0,z:12,hp:100,invulnerable:0}, enemies, bullets, pickups, specials, bossSpawned, events. stepGame(state,input,dt) mutates and returns state; dt is finite and clamped to 0.1. Handle input movement within x ±11/z ±14, repeated fire with cooldown, enemy spawning/movement/fire, bullet collisions, damage/invulnerability, pickups, limited screen-clearing special, loop invulnerability, carrier boss appearing at time >=30, victory on boss defeat, gameover on zero health. Use seeded deterministic randomness, no Math.random, no imports, no browser globals. Complete source only, no Markdown.",
+      "interfaces": [
+        "export function createGame(seed=1943): state with player hp 100, specials >=1, mode playing, and arrays enemies/bullets/pickups/events",
+        "export function stepGame(state,input,dt): same mutable state, updates time/events/entities; input {dx,dz,fire,special,loop}",
+        "Enemies: {id,type,x,z,hp,radius}; bullets: {owner,x,z,vz,damage}; boss has type 'carrier' and defeat sets mode='victory'"
+      ],
+      "allowed_files": [
+        "src/game.js"
+      ],
+      "acceptance_checks": [
+        "Matches the frozen observable tests in pilot/midway-skies-3d/tests/game.test.js, including player limits, projectile collision, special/loop, and carrier victory.",
+        "Deterministic for equal seed and input sequence; no Math.random or network calls.",
+        "Return a single complete browser-compatible raw ES module with no other files or commentary."
+      ],
+      "context": "Project contract: player at (0,12), screen bounds x [-11,11], z [-14,14], enemies flow toward +z, player shots toward -z. Browser is a single 30+ second stage. For test: createGame(7), inject enemies or bullets into public arrays, stepGame(...,0.016); carrier spawns when state.time=30. No access to repository or tests; use the stated interface exactly.",
+      "output_kind": "code",
+      "max_tokens": 6000,
+      "verification_command": [],
+      "prompt_profile": "focused_v1",
+      "jev_check_diagnostics": true,
+      "normalize_code_fences": true
+    }
+  ]
+}

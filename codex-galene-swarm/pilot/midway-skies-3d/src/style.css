@@ -1,0 +1,62 @@
+:root { font-family: 'DM Mono', ui-monospace, monospace; color: #eaf6f1; background: #061d33; }
+* { box-sizing: border-box; }
+html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+#viewport, #viewport canvas { width: 100%; height: 100%; display: block; }
+#viewport { background: linear-gradient(#77aebd, #0d4467); }
+.hud { position: fixed; z-index: 5; top: 0; left: 0; right: 0; min-height: 116px; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: 22px 34px; background: linear-gradient(180deg, rgba(4,24,41,.90), rgba(4,24,41,.57) 69%, transparent); pointer-events: none; }
+.brand { display: flex; flex-direction: column; gap: 5px; min-width: 190px; }
+.brand-kicker, .label, .eyebrow { font-size: 10px; letter-spacing: .23em; font-weight: 500; color: #9dc7c7; }
+.brand strong { font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 30px; line-height: .72; letter-spacing: .025em; color: #fff4d3; }
+.brand strong span { font-size: 16px; color: #e5a25c; margin-left: 5px; vertical-align: top; }
+.hud-primary { display: flex; justify-content: center; gap: clamp(18px, 3.4vw, 62px); flex: 1; padding-top: 8px; }
+.instrument { display: flex; flex-direction: column; min-width: 68px; gap: 8px; }
+.instrument strong { font: 700 24px/1 'Barlow Condensed', Impact, sans-serif; letter-spacing: .09em; font-variant-numeric: tabular-nums; }
+.health-instrument { min-width: 136px; }
+.health-instrument strong { display: none; }
+.health-rail, .boss-rail { height: 7px; background: #36505a; overflow: hidden; transform: skewX(-15deg); box-shadow: 0 0 0 1px #76a5a866; }
+.health-rail i, .boss-rail i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #e5aa65, #f6dc93); transition: width .15s; }
+.icon-button { pointer-events: auto; min-width: 42px; height: 42px; border: 1px solid #a8c5c47a; color: #f7efd3; background: #123c55bd; font-size: 17px; }
+.icon-button:hover, .icon-button:focus-visible { background: #205b70; outline: 2px solid #f7d58c; outline-offset: 2px; }
+.side-mark { position: fixed; z-index: 2; top: 46%; writing-mode: vertical-rl; font-size: 10px; letter-spacing: .22em; color: #e6f3e2a8; pointer-events: none; }
+.side-mark-left { left: 20px; transform: rotate(180deg); }
+.side-mark-right { right: 20px; }
+.boss-hud { position: fixed; z-index: 5; bottom: 62px; left: 50%; transform: translateX(-50%); width: min(480px, 64vw); display: flex; flex-direction: column; gap: 9px; text-align: center; color: #ffd59c; font-size: 11px; letter-spacing: .22em; text-shadow: 0 2px 12px #061d33; }
+.boss-rail { height: 9px; background: #57282d; }
+.boss-rail i { background: linear-gradient(90deg, #e65346, #ffb978); }
+.hidden { display: none !important; }
+.message { position: fixed; z-index: 6; top: 24%; left: 0; right: 0; text-align: center; pointer-events: none; font: 800 clamp(32px, 7vw, 76px)/1 'Barlow Condensed', Impact, sans-serif; font-style: italic; letter-spacing: .12em; color: #fff4cc; text-shadow: 0 4px 2px #173447, 0 0 28px #f2a34e; }
+.bottom-hint { position: fixed; z-index: 5; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 10px; letter-spacing: .15em; color: #e5eee2cb; text-shadow: 0 1px 5px #031c30; pointer-events: none; }
+.bottom-hint span { color: #f2a968; padding: 0 12px; }
+.overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: flex-start; }
+.overlay-scrim { position: absolute; inset: 0; background: linear-gradient(90deg, #051a2af5 0%, #071d2bec 35%, #0b2b3dab 58%, #071d2b27 100%); }
+.briefing { position: relative; margin-left: clamp(26px, 8vw, 130px); width: min(560px, 82vw); padding: 32px 0 22px; }
+.eyebrow { color: #f6bf76; margin: 0 0 26px; }
+.briefing h1 { font: 900 clamp(64px, 10vw, 142px)/.78 'Barlow Condensed', Impact, sans-serif; letter-spacing: -.035em; color: #f6f3dc; margin: 0 0 28px; text-shadow: 6px 8px 0 #11394a; }
+.briefing h1 em { color: #eab16c; font-weight: 900; white-space: nowrap; }
+.briefing-copy { color: #d0e6dd; font-size: 13px; line-height: 1.8; max-width: 390px; margin: 0 0 30px; }
+.control-grid { display: grid; grid-template-columns: repeat(4, max-content); gap: 18px; margin: 0 0 36px; }
+.control-grid div { display: flex; flex-direction: column; gap: 8px; font-size: 10px; letter-spacing: .12em; color: #acc7c8; }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; height: 32px; padding: 0 8px; background: #2850609e; color: #fff3cc; border: 1px solid #8aa9a86e; border-bottom-width: 3px; font: 600 12px 'DM Mono', monospace; letter-spacing: .04em; }
+.start-button { width: min(330px, 100%); height: 62px; border: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 21px; background: #f4b86a; color: #08283a; font: 800 24px 'Barlow Condensed', Impact, sans-serif; letter-spacing: .08em; box-shadow: 7px 7px 0 #0b4d5f; transition: transform .15s, box-shadow .15s, background .15s; }
+.start-button:hover, .start-button:focus-visible { background: #ffcc84; transform: translate(3px,3px); box-shadow: 4px 4px 0 #0b4d5f; outline: none; }
+.start-button span { font-size: 32px; }
+.tiny-note { margin-top: 26px; max-width: 340px; font-size: 10px; line-height: 1.7; color: #b2c4bd9e; }
+@media (max-width: 700px) {
+  .hud { min-height: 94px; padding: 15px 14px; gap: 7px; }
+  .brand { min-width: 82px; }
+  .brand strong { font-size: 19px; }
+  .brand-kicker { font-size: 7px; letter-spacing: .1em; }
+  .hud-primary { gap: 8px; padding-top: 4px; }
+  .instrument { min-width: 36px; gap: 6px; }
+  .instrument strong { font-size: 15px; }
+  .label { font-size: 7px; letter-spacing: .08em; }
+  .health-instrument { min-width: 56px; }
+  .icon-button { min-width: 30px; height: 30px; }
+  .side-mark { display: none; }
+  .briefing { margin-left: 25px; width: calc(100vw - 50px); }
+  .briefing h1 { font-size: clamp(58px, 14vw, 92px); }
+  .control-grid { gap: 8px; }
+  kbd { min-width: 44px; padding: 0 3px; font-size: 10px; }
+  .bottom-hint { font-size: 8px; bottom: 10px; }
+}
