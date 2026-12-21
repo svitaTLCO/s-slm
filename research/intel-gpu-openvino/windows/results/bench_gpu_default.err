@@ -1,0 +1,5 @@
+load_backend: loaded RPC backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-rpc.dll
+ggml-openvino: settings from the environment: GGML_OPENVINO_DEVICE=GPU GGML_OPENVINO_COMPILED_MODEL_CACHE_DIR=H:\ovcm
+OpenVINO: using device GPU
+load_backend: loaded OPENVINO backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-openvino.dll
+load_backend: loaded CPU backend from C:\Progetti\llama-server-iris\bin-openvino\ggml-cpu-icelake.dll

@@ -46,6 +46,52 @@ OpenVINO run (`ab-ov.txt`) passed no `--n-gpu-layers` flag.
 For comparison, `final-bench.json` (2026-12-17) measured 5.1–6.2 tok/s on the
 native CPU build and 3.6–4.6 tok/s on Vulkan with the same model.
 
+## GPU generation speed (2026-12-21)
+
+With all 33 layers offloaded, `qwen3.5-4b` generates at about 5–6 tok/s on the
+Iris Xe. Measurements use `windows/gpu-profile.ps1` (`llama-cli`,
+`GGML_OPENVINO_PROFILING=1`, median of the per-step `OV raw infer time`,
+first steps discarded). Single runs; run-to-run spread is roughly ±10%.
+
+| Model / setting | Executed graph nodes | Median step | Rate |
+|---|---:|---:|---:|
+| `qwen3.5-4b` Q4_K_M, defaults | 3069 | 190 ms | 5.2 tok/s |
+| `qwen3.5-4b`, `GGML_OPENVINO_REQUANT_KQUANT=q4_asym64_all` | not measured | 158 ms | 6.3 tok/s |
+| `qwen3.5-4b`, `GGML_OPENVINO_REQUANT_KQUANT=q4_sym128_all` | not measured | 174 ms | 5.8 tok/s |
+| `qwen3.5-4b`, `GGML_OPENVINO_DISABLE_PAGED_GDN=1` | not measured | 175 ms | 5.7 tok/s |
+| `qwen3.5-4b`, `GGML_OPENVINO_KV_SLICE=0` | not measured | 193 ms | 5.2 tok/s |
+| `qwen3.5-4b`, `GGML_OPENVINO_GPU_KV_ROUND_UP=0` | not measured | 216 ms | 4.6 tok/s |
+| `llama3.2-3b` Q4_K_M, defaults | 617 | 73 ms | 13.8 tok/s |
+
+Findings:
+
+- Host-side backend overhead is about 3 ms per token; the time is inside the
+  OpenVINO infer call.
+- The per-primitive profile of one decode step
+  (`windows/results/profile_qwen35_gpu/step8.csv`, `GGML_OPENVINO_PROFILING=2`)
+  shows the GPU executing for about 102 ms of a 188 ms step. Weight
+  multiplications (`FullyConnectedCompressed`) cover 92 ms of that; the
+  GatedDeltaNet kernels cover under 4 ms.
+- The remaining ~86 ms per step has no primitive running on the GPU. The graph
+  executes 2820 nodes besides the 249 weight multiplications; 975 of them
+  report no device time (shape and index bookkeeping such as `ShapeOf`,
+  `Range`, `Gather`, `Parameter`).
+- The 92 ms of weight multiplication matches what the 3B control predicts when
+  scaled by file size (73 ms × 2.46 GiB / 1.87 GiB ≈ 96 ms), so that part
+  behaves as memory-bound.
+- None of the backend switches tried removes the idle time. Requantizing to
+  4-bit (`q4_asym64_all`) gives about 15% by shrinking the weights; it changes
+  the weights and its effect on output quality has not been measured.
+
+Interpretation (not yet proven by an experiment that removes the overhead):
+the gap to the 3B control comes mostly from the number of small operations per
+token in the Qwen3.5 graph, not from GatedDeltaNet compute or from the GPU
+itself. If the idle time were removed, a step would take about 100 ms
+(about 10 tok/s) on this hardware.
+
+`llama-bench` reported 2.8 tok/s for generation on the same build
+(`bench_gpu_default.json`); the difference from `llama-cli` is unexplained.
+
 ## Hypotheses
 
 | Hypothesis | Status | Evidence |
@@ -59,16 +105,18 @@ native CPU build and 3.6–4.6 tok/s on Vulkan with the same model.
 
 ## Open work
 
-1. Repeat the full-offload GPU run through `llama-server` with a longer
-   generation and several prompts, and compare throughput against the native
-   CPU build under the same conditions.
-2. Find why a 32/33 split fails: which layer stays on the ggml CPU backend and
-   which state crosses the boundary. `llama3.2` survives a partial split, so
-   the cause is specific to the recurrent/hybrid layers.
-3. Decide whether the paired benchmark worker should move from Ollama to a
+1. Find which nodes cause the idle time: compare the node list of a Qwen3.5
+   step with the 3B control, and test a build where the decode graph has
+   static shapes (`GGML_OPENVINO_FORCE_STATIC` currently fails with
+   `inp_pos not found in cgraph`).
+2. Check whether a newer llama.cpp build or OpenVINO release changes the node
+   count per step.
+3. Measure output quality with `q4_asym64_all` before using it.
+4. Find why a 32/33 split fails. `llama3.2` survives a partial split, so the
+   cause is specific to the recurrent/hybrid layers.
+5. Explain the `llama-bench` versus `llama-cli` difference.
+6. Decide whether the paired benchmark worker should move from Ollama to a
    fully offloaded OpenVINO `llama-server`.
-4. Check whether the same holds for the other Qwen variants that motivated the
-   fork (3.6, 3.8, 4).
 
 ## Layout
 
